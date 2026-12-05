@@ -2020,6 +2020,26 @@ window.radarRender=function(b){
  }
  b.innerHTML=h;
 };
+ /* ===== 🤖 ROBOT EDGE / BING ===== */
+async function robotEdge() {
+    const siteUrl = "https://bouba-stor.vercel.app/";
+    const sitemapUrl = siteUrl + "sitemap.xml";
+    
+    if (typeof toast === 'function') toast("🤖 Robot Edge : Connexion à Microsoft...");
+    else alert("🤖 Robot Edge : Connexion à Microsoft...");
+
+    try {
+        await fetch(`https://www.bing.com/ping?sitemap=${encodeURIComponent(sitemapUrl)}`, { mode: 'no-cors' });
+        await fetch(`https://www.bing.com/ping?sitemap=${encodeURIComponent(siteUrl)}`, { mode: 'no-cors' });
+    } catch (e) {
+        console.log("Erreur de ping", e);
+    }
+
+    setTimeout(() => {
+        if (typeof toast === 'function') toast("✅ Signal envoyé ! Ouverture de Edge/Bing.");
+        window.open("https://www.bing.com/webmasters/home", "_blank");
+    }, 1500);
+}
 
 /* ===== 🛰️ SATELLITE MONDIAL — VRAIES DONNÉES, MODE HORS-LIGNE =====
    Principe réel (pas de chiffres inventés) :
