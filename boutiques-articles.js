@@ -239,7 +239,7 @@ window.BA = {
       }
       // Fallback simple
       let localCart=JSON.parse(localStorage.getItem('bouba_panier')||'[]');
-      localCart.push({name:a.name, price:a.price, id:a.id, date:Date.now()});
+      localCart.push({name:a.name, price:a.price, id:a.id, date:Date.now(), ref:refAmb, codeAmbassadeur:refAmb});
       localStorage.setItem('bouba_panier', JSON.stringify(localCart));
       toast('✅ '+a.name+' ajouté - Va dans Panier pour payer sur 0787619717');
     }catch(e){ console.log(e); toast('✅ Ajouté au panier'); }
