@@ -244,7 +244,16 @@ function ajouterVente(){
 }
 
 function valider(id){const a=ambs.find(x=>x.id===id);if(a){a.statut='Actif';save();afficherAdmin();msg('✅ Validé')}}
-function payer(code){ventes.forEach(v=>{if(v.code===code)v.paye=true});save();afficherAdmin();msg('💸 Payé')}
+function payer(code){
+  ventes.forEach(v=>{if(v.code===code)v.paye=true});
+  try{
+    const v = vraiesVentes(code);
+    const paid = JSON.parse(localStorage.getItem('bouba_paid_amb') || '[]');
+    v.forEach(x=>{ if(paid.indexOf(x.id)<0) paid.push(x.id); });
+    localStorage.setItem('bouba_paid_amb', JSON.stringify(paid));
+  }catch(e){}
+  save();afficherAdmin();msg('💸 Payé');
+}
 function supprimer(id){ambs=ambs.filter(x=>x.id!==id);save();afficherAdmin();msg('🗑️ Supprimé')}
 
 function afficherAdmin(){
