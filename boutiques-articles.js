@@ -219,6 +219,7 @@ window.BA = {
     // Utilise le système de panier existant de index.html si disponible
     try{
       if(typeof addToCart==='function'){
+        window.__bouba_ref_amb = refAmb;
         addToCart(a.id);
         toast('✅ '+a.name+' ajouté au panier');
         return;
