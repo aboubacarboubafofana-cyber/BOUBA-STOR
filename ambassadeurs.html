@@ -260,7 +260,7 @@ function afficherAdmin(){
   const z=document.getElementById('liste');
   if(!ambs.length){z.innerHTML='<p class="small">Aucun ambassadeur.</p>';return}
   z.innerHTML=ambs.map(a=>{
-    const v=ventes.filter(x=>x.code===a.code);
+    const v=vraiesVentes(a.code);
     const com=v.reduce((s,x)=>s+x.com,0);
     const du=v.filter(x=>!x.paye).reduce((s,x)=>s+x.com,0);
     return `<div class="item">
