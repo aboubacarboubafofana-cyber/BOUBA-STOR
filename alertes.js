@@ -36,3 +36,23 @@ window.activerAlertes=()=>activer(true);
 if(Notification.permission==='granted')activer(false);
 else if(Notification.permission==='default')
  document.addEventListener('click',()=>activer(false),{once:true});
+
+/* ===== BOUTON AMBASSADEURS AUTOMATIQUE DANS CONTRÔLE TOTAL ===== */
+(function(){
+  setInterval(function(){
+    if(document.getElementById('btnAmbassadeurs')) return;
+    var all = document.querySelectorAll('button, a, div');
+    for(var i=0; i<all.length; i++){
+      var el = all[i];
+      if(el.offsetParent !== null && el.textContent && el.textContent.indexOf('Déconnexion admin') > -1 && !el.querySelector('button,a,div')){
+        var a = document.createElement('a');
+        a.id = 'btnAmbassadeurs';
+        a.href = 'ambassadeurs.html';
+        a.innerHTML = '👑 AMBASSADEURS — Monde des Affaires';
+        a.style.cssText = 'display:block;margin:10px 0;padding:14px;border-radius:16px;text-align:center;font-weight:900;font-size:15px;color:#000;text-decoration:none;background:linear-gradient(135deg,#f5c542,#d4a017);box-shadow:0 0 12px rgba(245,197,66,0.45);';
+        el.parentNode.insertBefore(a, el);
+        break;
+      }
+    }
+  }, 1000);
+})();
