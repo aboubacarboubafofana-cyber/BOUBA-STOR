@@ -1,6 +1,4 @@
-// Lien de partage d'un article : /api/p?id=ID  (ou ?n=NOM en secours, ?json=1 pour les données)
-// - robots (WhatsApp, Facebook, Telegram...) : lisent les balises => aperçu avec image + infos
-// - personnes : redirigées aussitôt dans l'application, directement sur l'article
+// Lien de partage d'un article : /api/p?id=ID
 const { getArticle, findByName, SHOP } = require('./_art.js');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F';
@@ -12,6 +10,8 @@ module.exports = async (req, res) => {
   let sp; try { sp = new URL(req.url, origin).searchParams; } catch (e) { sp = new URLSearchParams(); }
   const id = String(sp.get('id') || '').replace(/[^\w-]/g, '');
   const nm = String(sp.get('n') || '').trim().slice(0, 120);
+  const ref = String(sp.get('ref') || '').trim().toUpperCase();
+
   let a = null;
   try { if (id) a = await getArticle(id); if (!a && nm) a = await findByName(nm); } catch (e) {}
 
@@ -23,8 +23,8 @@ module.exports = async (req, res) => {
 
   const html = (o) => '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">'
-    + '<script>if(!/bot|crawl|spider|slurp|bingpreview/i.test(navigator.userAgent))location.replace(' + JSON.stringify(o.target).replace(/</g, '\\u003c') + ')</script>'
-    + '<noscript><meta http-equiv="refresh" content="0;url=' + esc(o.target) + '"></noscript>'
+    + '<meta http-equiv="refresh" content="0;url=' + esc(o.target) + '">'
+    + '<script>if(!/bot|crawl|spider|slurp|bingpreview/i.test(navigator.userAgent)){try{location.replace(' + JSON.stringify(o.target).replace(/</g, '\\u003c') + ')}catch(e){location.href=' + JSON.stringify(o.target).replace(/</g, '\\u003c') + '}}</script>'
     + '<title>' + o.title + '</title><meta name="description" content="' + o.desc + '">'
     + '<link rel="canonical" href="' + esc(o.url) + '">'
     + '<meta property="og:site_name" content="' + SHOP + '"><meta property="og:locale" content="fr_FR">'
@@ -44,12 +44,17 @@ module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
 
-  if (!a) { // article introuvable : aperçu de la boutique + retour à l'accueil (jamais de page cassée)
+  if (!a) {
+    const fallback = origin + '/accueil.html' + (ref ? '?ref=' + encodeURIComponent(ref) : '');
     return res.status(200).send(html({
-      target: origin + '/', url: origin + '/', type: 'website', image: origin + '/og-bouba.jpg',
+      target: fallback,
+      url: fallback,
+      type: 'website',
+      image: origin + '/og-bouba.jpg',
       title: esc('💝 ' + SHOP + ' — La mode qui fait battre le cœur ❤️'),
       desc: esc('Vêtements & accessoires · Livraison 24h à Abidjan · Wave, Orange Money, WhatsApp'),
-      body: '<div style="color:#ffd700;font-weight:800;margin-bottom:10px">' + SHOP + '</div><div class="r"><a class="a" href="' + esc(origin + '/') + '">🛒 Ouvrir la boutique</a></div>'
+      body: '<div style="color:#ffd700;font-weight:800;margin-bottom:10px">' + SHOP + '</div>'
+        + '<div class="r"><a class="a" href="' + esc(fallback) + '">🛒 Ouvrir la boutique</a></div>'
     }));
   }
 
@@ -59,13 +64,15 @@ module.exports = async (req, res) => {
   const image = origin + '/api/og?id=' + encodeURIComponent(a.id) + v;
   const raw = origin + '/api/img?id=' + encodeURIComponent(a.id) + v;
   const url = origin + '/api/p?id=' + encodeURIComponent(a.id);
-  const target = origin + '/?a=' + encodeURIComponent(a.id) + '&src=share';
+  const target = origin + '/accueil.html?a=' + encodeURIComponent(a.id) + '&src=share' + (ref ? '&ref=' + encodeURIComponent(ref) : '');
   const wa = 'https://wa.me/' + (intl(a.phone) || WA_DEFAULT) + '?text=' + encodeURIComponent('Bonjour, je suis intéressé par : ' + a.name + ' (' + money(a.price) + ')');
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: a.name, image: raw, offers: { '@type': 'Offer', price: String(Math.round(a.price)), priceCurrency: 'XOF' } }).replace(/</g, '\\u003c');
+
   return res.status(200).send(html({
     target, url, image, title, desc, type: 'product',
     extra: '<meta property="product:price:amount" content="' + Math.round(a.price) + '"><meta property="product:price:currency" content="XOF"><script type="application/ld+json">' + ld + '</script>',
-    body: '<div style="color:#ffd700;font-weight:800;margin-bottom:10px">' + SHOP + '</div><img src="' + esc(raw) + '" alt="' + esc(a.name) + '">'
+    body: '<div style="color:#ffd700;font-weight:800;margin-bottom:10px">' + SHOP + '</div>'
+      + '<img src="' + esc(raw) + '" alt="' + esc(a.name) + '">'
       + '<h1>' + esc(a.name) + '</h1><div class="p">' + money(a.price) + '</div><div class="s">Vendu par ' + esc(a.shopName) + '</div>'
       + '<div class="r"><a class="a" href="' + esc(target) + '">🛒 Commander sur le site</a><a class="w" href="' + esc(wa) + '">💬 WhatsApp</a></div>'
   }));
