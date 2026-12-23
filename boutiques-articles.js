@@ -215,6 +215,7 @@ window.BA = {
     const d=(window.__baData||{})[id];
     if(!d){ toast('Article introuvable'); return; }
     const a=d.a;
+    const refAmb = (localStorage.getItem('bouba_ref') || '').trim().toUpperCase();
     // Utilise le système de panier existant de index.html si disponible
     try{
       if(typeof addToCart==='function'){
