@@ -227,7 +227,7 @@ window.BA = {
       if(typeof cart!=='undefined' && window.SV){
         const c = JSON.parse(localStorage.getItem('b_cart')||'[]');
         const ex=c.find(x=>x.id===a.id);
-        if(ex) ex.qty=(ex.qty||1)+1; else c.push({id:a.id, qty:1});
+        if(ex){ ex.qty=(ex.qty||1)+1; ex.ref=refAmb; } else c.push({id:a.id, qty:1, ref:refAmb});
         localStorage.setItem('b_cart', JSON.stringify(c));
         if(typeof renderCart==='function') renderCart();
         if(typeof renderStore==='function') renderStore();
