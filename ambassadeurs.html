@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOUBA STOR — Ambassadeurs</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+  body{background:#0a0a0a;color:#fff;padding:16px;max-width:480px;margin:auto;padding-bottom:90px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .logo{color:#f5c542;font-weight:900;font-size:20px;letter-spacing:1px}
+  .back{color:#f5c542;border:1px solid #f5c542;padding:6px 12px;border-radius:10px;text-decoration:none;font-size:13px}
+  h1{color:#f5c542;font-size:21px;margin-bottom:12px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{flex:1;padding:10px;border-radius:22px;background:#141414;border:1px solid #2a2a2a;color:#fff;font-weight:700;font-size:13px;text-align:center;cursor:pointer}
+  .tab.on{background:linear-gradient(135deg,#f5c542,#d4a017);color:#000;border:none}
+  .card{background:#141414;border:1px solid #2a2a2a;border-radius:16px;padding:16px;margin-bottom:14px}
+  .card h2{color:#f5c542;font-size:15px;margin-bottom:10px}
+  label{display:block;font-size:12px;color:#aaa;margin:8px 0 4px}
+  input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #2a2a2a;background:#0d0d0d;color:#fff;font-size:14px}
+  .btn{width:100%;padding:13px;margin-top:12px;border:none;border-radius:14px;background:linear-gradient(135deg,#f5c542,#d4a017);color:#000;font-weight:900;font-size:15px;cursor:pointer}
+  .btn2{width:100%;padding:11px;margin-top:10px;border-radius:12px;border:1px solid #25d366;background:transparent;color:#25d366;font-weight:800;cursor:pointer}
+  .btn3{width:100%;padding:11px;margin-top:10px;border-radius:12px;border:1px solid #ff5a5a;background:transparent;color:#ff5a5a;font-weight:800;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .box{background:#111;border:1px solid #2a2a2a;border-radius:14px;padding:12px;text-align:center}
+  .box b{color:#f5c542;font-size:20px;display:block}
+  .box span{color:#aaa;font-size:11px}
+  .lien{background:#0a0a0a;border:1px dashed #f5c542;padding:10px;border-radius:10px;color:#ffd54f;font-size:12px;word-break:break-all;margin:8px 0}
+  .item{background:#101010;border:1px solid #2a2a2a;border-radius:12px;padding:12px;margin-bottom:10px}
+  .pill{background:rgba(245,197,66,.15);border:1px solid #f5c542;color:#f5c542;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:800}
+  .small{color:#aaa;font-size:12px;line-height:1.4}
+  .hide{display:none}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;border:1px solid #f5c542;color:#f5c542;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.3s;pointer-events:none}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="logo">BOUBA STOR</div>
+  <a href="index.html" class="back">← Retour</a>
+</div>
+
+<div class="tabs">
+  <div class="tab on" onclick="onglet('devenir',this)">🤝 Devenir</div>
+  <div class="tab" onclick="onglet('espace',this)">👑 Mon Espace</div>
+  <div class="tab" onclick="onglet('admin',this)">⚙️ Admin</div>
+</div>
+
+<!-- 1. DEVENIR AMBASSADEUR -->
+<div id="p-devenir">
+  <h1>🤝 Monde des Affaires</h1>
+  <div class="card">
+    <h2>Inscription Ambassadeur</h2>
+    <p class="small">Partagez votre lien et gagnez une commission sur chaque commande.</p>
+    <label>Nom complet</label>
+    <input id="nom" placeholder="Ex: Awa Koné">
+    <label>WhatsApp</label>
+    <input id="tel" placeholder="Ex: 0700000000">
+    <label>Code ambassadeur souhaité</label>
+    <input id="code" placeholder="Ex: AWA10" style="text-transform:uppercase">
+    <label>Commission (%)</label>
+    <select id="taux">
+      <option value="5">5 %</option>
+      <option value="10" selected>10 %</option>
+      <option value="15">15 %</option>
+      <option value="20">20 %</option>
+    </select>
+    <button class="btn" onclick="inscrire()">🚀 Envoyer ma candidature</button>
+  </div>
+</div>
+
+<!-- 2. ESPACE AMBASSADEUR -->
+<div id="p-espace" class="hide">
+  <h1>👑 Mon Espace</h1>
+  <div class="card">
+    <h2>Entrer mon code</h2>
+    <input id="loginCode" placeholder="Ex: AWA10" style="text-transform:uppercase">
+    <button class="btn" onclick="ouvrir()">🔓 Ouvrir mon espace</button>
+  </div>
+
+  <div id="dash" class="hide">
+    <div class="card">
+      <h2 id="dashNom">—</h2>
+      <div class="lien" id="dashLien">—</div>
+      <button class="btn2" onclick="copier()">📋 Copier mon lien</button>
+      <button class="btn2" onclick="partager()">📲 Partager sur WhatsApp</button>
+    </div>
+    <div class="grid">
+      <div class="box"><b id="vVentes">0</b><span>Commandes</span></div>
+      <div class="box"><b id="vCA">0 F</b><span>Chiffre d'affaires</span></div>
+      <div class="box"><b id="vCom">0 F</b><span>Commission totale</span></div>
+      <div class="box"><b id="vSolde">0 F</b><span>Solde à recevoir</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. ADMIN -->
+<div id="p-admin" class="hide">
+  <h1>⚙️ Contrôle Ambassadeurs</h1>
+
+  <div class="card">
+    <h2>➕ Ajouter un ambassadeur</h2>
+    <input id="aNom" placeholder="Nom">
+    <input id="aTel" placeholder="WhatsApp" style="margin-top:8px">
+    <input id="aCode" placeholder="Code (ex: KOFFI10)" style="margin-top:8px;text-transform:uppercase">
+    <select id="aTaux" style="margin-top:8px">
+      <option value="5">5 %</option>
+      <option value="10" selected>10 %</option>
+      <option value="15">15 %</option>
+    </select>
+    <button class="btn" onclick="adminAjouter()">Ajouter</button>
+  </div>
+
+  <div class="card">
+    <h2>🧾 Enregistrer une vente</h2>
+    <input id="sCode" placeholder="Code ambassadeur" style="text-transform:uppercase">
+    <input id="sMontant" type="number" placeholder="Montant de la commande (F)" style="margin-top:8px">
+    <button class="btn2" onclick="ajouterVente()">✅ Valider la vente</button>
+  </div>
+
+  <div class="card">
+    <h2>📋 Liste des ambassadeurs</h2>
+    <div id="liste"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const K_AMB='bouba_ambassadeurs', K_VTE='bouba_ventes_amb', K_REF='bouba_ref';
+let ambs=JSON.parse(localStorage.getItem(K_AMB)||'[]');
+let ventes=JSON.parse(localStorage.getItem(K_VTE)||'[]');
+let courant=null;
+
+function save(){localStorage.setItem(K_AMB,JSON.stringify(ambs));localStorage.setItem(K_VTE,JSON.stringify(ventes))}
+function msg(t){const x=document.getElementById('toast');x.textContent=t;x.classList.add('on');setTimeout(()=>x.classList.remove('on'),2000)}
+function onglet(id,el){
+  ['devenir','espace','admin'].forEach(x=>document.getElementById('p-'+x).classList.add('hide'));
+  document.getElementById('p-'+id).classList.remove('hide');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  if(id==='admin')afficherAdmin();
+}
+
+// Capture du lien ?ref=CODE
+const refUrl=new URLSearchParams(location.search).get('ref');
+if(refUrl)localStorage.setItem(K_REF,refUrl.toUpperCase());
+
+function inscrire(){
+  const nom=document.getElementById('nom').value.trim();
+  const tel=document.getElementById('tel').value.trim();
+  let code=document.getElementById('code').value.trim().toUpperCase();
+  const taux=+document.getElementById('taux').value;
+  if(!nom||!tel)return msg('⚠️ Nom et WhatsApp obligatoires');
+  if(!code)code=nom.split(' ')[0].toUpperCase()+Math.floor(10+Math.random()*89);
+  if(ambs.some(a=>a.code===code))return msg('⚠️ Ce code existe déjà');
+  ambs.push({id:Date.now(),nom,tel,code,taux,statut:'En attente'});
+  save();msg('✅ Candidature envoyée : '+code);
+}
+
+function ouvrir(){
+  const c=document.getElementById('loginCode').value.trim().toUpperCase();
+  const a=ambs.find(x=>x.code===c);
+  if(!a)return msg('❌ Code introuvable');
+  if(a.statut!=='Actif')return msg('⏳ En attente de validation admin');
+  courant=a;
+  document.getElementById('dash').classList.remove('hide');
+  document.getElementById('dashNom').textContent='👑 '+a.nom;
+  document.getElementById('dashLien').textContent=location.origin+'/?ref='+a.code;
+  maj();
+}
+
+function maj(){
+  if(!courant)return;
+  const v=ventes.filter(x=>x.code===courant.code);
+  const ca=v.reduce((s,x)=>s+x.montant,0);
+  const com=v.reduce((s,x)=>s+x.com,0);
+  const paye=v.filter(x=>x.paye).reduce((s,x)=>s+x.com,0);
+  document.getElementById('vVentes').textContent=v.length;
+  document.getElementById('vCA').textContent=ca.toLocaleString('fr-FR')+' F';
+  document.getElementById('vCom').textContent=com.toLocaleString('fr-FR')+' F';
+  document.getElementById('vSolde').textContent=(com-paye).toLocaleString('fr-FR')+' F';
+}
+
+function copier(){navigator.clipboard.writeText(document.getElementById('dashLien').textContent);msg('📋 Lien copié !')}
+function partager(){
+  const l=document.getElementById('dashLien').textContent;
+  window.open('https://wa.me/?text='+encodeURIComponent('🔥 Commandez sur BOUBA STOR avec mon code '+courant.code+' : '+l),'_blank');
+}
+
+function adminAjouter(){
+  const nom=document.getElementById('aNom').value.trim();
+  const tel=document.getElementById('aTel').value.trim();
+  const code=document.getElementById('aCode').value.trim().toUpperCase();
+  const taux=+document.getElementById('aTaux').value;
+  if(!nom||!code)return msg('⚠️ Nom et code requis');
+  if(ambs.some(a=>a.code===code))return msg('⚠️ Code déjà pris');
+  ambs.push({id:Date.now(),nom,tel,code,taux,statut:'Actif'});
+  save();afficherAdmin();msg('✅ Ambassadeur ajouté');
+}
+
+function ajouterVente(){
+  const code=document.getElementById('sCode').value.trim().toUpperCase();
+  const montant=+document.getElementById('sMontant').value;
+  const a=ambs.find(x=>x.code===code);
+  if(!a)return msg('❌ Code inconnu');
+  if(!montant||montant<=0)return msg('⚠️ Montant invalide');
+  const com=Math.round(montant*(a.taux/100));
+  ventes.push({id:Date.now(),code,montant,com,paye:false});
+  save();afficherAdmin();msg('✅ Commission : '+com+' F pour '+code);
+  document.getElementById('sMontant').value='';
+}
+
+function valider(id){const a=ambs.find(x=>x.id===id);if(a){a.statut='Actif';save();afficherAdmin();msg('✅ Validé')}}
+function payer(code){ventes.forEach(v=>{if(v.code===code)v.paye=true});save();afficherAdmin();msg('💸 Payé')}
+function supprimer(id){ambs=ambs.filter(x=>x.id!==id);save();afficherAdmin();msg('🗑️ Supprimé')}
+
+function afficherAdmin(){
+  const z=document.getElementById('liste');
+  if(!ambs.length){z.innerHTML='<p class="small">Aucun ambassadeur.</p>';return}
+  z.innerHTML=ambs.map(a=>{
+    const v=ventes.filter(x=>x.code===a.code);
+    const com=v.reduce((s,x)=>s+x.com,0);
+    const du=v.filter(x=>!x.paye).reduce((s,x)=>s+x.com,0);
+    return `<div class="item">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>${a.nom}</b><span class="pill">${a.code}</span>
+      </div>
+      <p class="small">📞 ${a.tel||'-'} • ${a.taux}% • ${v.length} vente(s) • Commission : ${com.toLocaleString('fr-FR')} F • À payer : ${du.toLocaleString('fr-FR')} F</p>
+      <p class="small" style="color:${a.statut==='Actif'?'#25d366':'#ff9f1a'}">Statut : ${a.statut}</p>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        ${a.statut!=='Actif'?`<button class="btn2" style="margin:0" onclick="valider(${a.id})">✅ Valider</button>`:''}
+        ${du>0?`<button class="btn2" style="margin:0" onclick="payer('${a.code}')">💸 Payer</button>`:''}
+        <button class="btn3" style="margin:0;flex:0 0 50px" onclick="supprimer(${a.id})">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+afficherAdmin();
+</script>
+</body>
+</html>
