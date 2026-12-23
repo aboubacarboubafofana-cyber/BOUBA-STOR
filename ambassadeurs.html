@@ -171,16 +171,47 @@ function ouvrir(){
   maj();
 }
 
+function vraiesVentes(code){
+  const out = [];
+  // 1. Ventes ajoutées manuellement dans l'admin
+  ventes.filter(x=>x.code===code).forEach(x=>out.push(x));
+
+  // 2. Vraies commandes de l'application (copiées par alertes.js)
+  try{
+    const mirror = JSON.parse(localStorage.getItem('bouba_orders_mirror') || '{}');
+    const list = Array.isArray(mirror) ? mirror : Object.values(mirror);
+    const a = ambs.find(x=>x.code===code);
+    const taux = a ? a.taux : 10;
+    const paidIds = JSON.parse(localStorage.getItem('bouba_paid_amb') || '[]');
+
+    list.forEach(o=>{
+      const c = String(o.codeAmbassadeur || o.ref || '').toUpperCase();
+      if(c !== code) return;
+      if(out.some(v=>v.id===o.id)) return;
+
+      const montant = +o.total || 0;
+      out.push({
+        id: o.id,
+        code: code,
+        montant: montant,
+        com: Math.round(montant * (taux/100)),
+        paye: o.status === 'livrée' || paidIds.indexOf(o.id) > -1
+      });
+    });
+  }catch(e){}
+  return out;
+}
+
 function maj(){
   if(!courant)return;
-  const v=ventes.filter(x=>x.code===courant.code);
-  const ca=v.reduce((s,x)=>s+x.montant,0);
-  const com=v.reduce((s,x)=>s+x.com,0);
-  const paye=v.filter(x=>x.paye).reduce((s,x)=>s+x.com,0);
-  document.getElementById('vVentes').textContent=v.length;
-  document.getElementById('vCA').textContent=ca.toLocaleString('fr-FR')+' F';
-  document.getElementById('vCom').textContent=com.toLocaleString('fr-FR')+' F';
-  document.getElementById('vSolde').textContent=(com-paye).toLocaleString('fr-FR')+' F';
+  const v = vraiesVentes(courant.code);
+  const ca = v.reduce((s,x)=>s+x.montant,0);
+  const com = v.reduce((s,x)=>s+x.com,0);
+  const paye = v.filter(x=>x.paye).reduce((s,x)=>s+x.com,0);
+  document.getElementById('vVentes').textContent = v.length;
+  document.getElementById('vCA').textContent = ca.toLocaleString('fr-FR')+' F';
+  document.getElementById('vCom').textContent = com.toLocaleString('fr-FR')+' F';
+  document.getElementById('vSolde').textContent = (com-paye).toLocaleString('fr-FR')+' F';
 }
 
 function copier(){navigator.clipboard.writeText(document.getElementById('dashLien').textContent);msg('📋 Lien copié !')}
