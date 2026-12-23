@@ -72,6 +72,9 @@ export async function watch(c, cb) {
 
 export async function put(c, o) {
   await init();
+  if (c === 'orders' && !o.codeAmbassadeur) {
+  o.codeAmbassadeur = localStorage.getItem('bouba_ref') || '';
+  }
   if (B.local) { const a = lread(c).filter(x => x.id !== o.id); a.push(o); lwrite(c, a); return; }
   await B.fs.setDoc(B.fs.doc(B.db, c, o.id), o);
 
