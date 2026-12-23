@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/admin
+Disallow: /api/notify
+Disallow: /api/push
+
+Sitemap: https://bouba-stor.vercel.app/sitemap.xml
