@@ -67,3 +67,14 @@ else if(Notification.permission==='default')
     }
   }catch(e){}
 })();
+
+/* ===== SYNCHRO DES VRAIES COMMANDES POUR AMBASSADEURS ===== */
+(function(){
+  setInterval(function(){
+    try{
+      if(typeof S !== 'undefined' && S && S.orders){
+        localStorage.setItem('bouba_orders_mirror', JSON.stringify(S.orders));
+      }
+    }catch(e){}
+  }, 2000);
+})();
