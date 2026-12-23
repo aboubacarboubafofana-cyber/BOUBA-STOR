@@ -56,3 +56,14 @@ else if(Notification.permission==='default')
     }
   }, 1000);
 })();
+/* ===== ÉTAPE 1 : CAPTURER LE CODE AMBASSADEUR (?ref=CODE) ===== */
+(function(){
+  try{
+    var params = new URLSearchParams(location.search);
+    var ref = params.get('ref') || params.get('amb');
+    if(ref){
+      localStorage.setItem('bouba_ref', ref.trim().toUpperCase());
+      console.log('🔗 Code ambassadeur enregistré :', ref.trim().toUpperCase());
+    }
+  }catch(e){}
+})();
