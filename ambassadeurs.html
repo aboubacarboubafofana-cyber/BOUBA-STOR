@@ -208,10 +208,6 @@ function changerCode(){
 
 function vraiesVentes(code){
   const out = [];
-  // 1. Ventes ajoutées manuellement
-  ventes.filter(x=>x.code===code).forEach(x=>out.push(x));
-
-  // 2. Vraies commandes (Firebase en priorité, sinon copie locale)
   try{
     const fbO = (window.FB_ORDERS && Object.keys(window.FB_ORDERS).length)
       ? window.FB_ORDERS
@@ -225,8 +221,13 @@ function vraiesVentes(code){
       if(!o) return;
       const c = String(o.codeAmbassadeur || o.ref || '').toUpperCase();
       if(c !== code) return;
+
       const st = String(o.status || 'en attente').toLowerCase();
-      if(st === 'annulée' || st === 'annulee') return;
+
+      // ✅ Automatique : on ne compte QUE quand tu confirmes ou livres dans Contrôle Total
+      const confirme = (st === 'confirmée' || st === 'confirmee' || st === 'livrée' || st === 'livree');
+      if(!confirme) return;
+
       if(out.some(v=>v.id===o.id)) return;
 
       const montant = +o.total || 0;
@@ -235,7 +236,7 @@ function vraiesVentes(code){
         code: code,
         montant: montant,
         com: Math.round(montant * (taux/100)),
-        paye: o.ambPaye === true || o.status === 'livrée' || paidIds.indexOf(o.id) > -1
+        paye: o.ambPaye === true || paidIds.indexOf(o.id) > -1
       });
     });
   }catch(e){}
