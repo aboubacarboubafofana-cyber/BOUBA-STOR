@@ -46,7 +46,7 @@ if(amb){try{var _la=JSON.parse(localStorage.getItem('bouba_ambassadeurs')||'[]')
  window.open=function(u,t){window.open=o;
   var m=/Commande%20%23([^%]+)/.exec(u),x='';
   if(com)x+='\nLivraison : '+com+' '+(fee?fmt(fee)+' F':'(à convenir)');else x+='\nLivraison : commune à préciser';
-  if(amb){x+='\nAmbassadeur : '+amb;if(m)write('commissions/'+m[1],{code:amb,total:tot,date:Date.now()})}
+  if(amb){x+='\nAmbassadeur : '+amb;if(m){write('commissions/'+m[1],{code:amb,tot:tot});write('orders/'+m[1]+'/codeAmbassadeur',amb);}}
   return o.call(window,u+encodeURIComponent(x),t)};
  try{_cm()}finally{window.open=o}
 };
