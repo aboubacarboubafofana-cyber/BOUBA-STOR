@@ -29,6 +29,15 @@ window.renderCart=function(){_rc();dlvBox()};
 
 /* ---------- commande : livraison + ambassadeur ---------- */
 (function(){var p=new URLSearchParams(location.search).get('amb');if(p)SV('p_amb',p.toUpperCase())})();
+   /* Capture automatique ambassadeur (?amb= ou ?ref=) */
+(function(){
+  var q=new URLSearchParams(location.search);
+  var p=(q.get('amb')||q.get('ref')||'').trim().toUpperCase();
+  if(p){
+    if(typeof SV==='function') SV('p_amb',p);
+    localStorage.setItem('bouba_ref',p);
+  }
+})();
 var _cm=window.commander;
 window.commander=function(){
  if(!cartItems().length||!me)return _cm();
