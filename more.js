@@ -42,7 +42,7 @@ var _cm=window.commander;
 window.commander=function(){
  if(!cartItems().length||!me)return _cm();
  var fee=feeNow(),com=LS('p_comm',''),amb=LS('p_amb',''),tot=cartSum()-fee,o=window.open;
- if(amb&&!((S.ambassadors||{})[amb]))amb='';
+if(amb){try{var _la=JSON.parse(localStorage.getItem('bouba_ambassadeurs')||'[]');var _ok=_la.some(function(a){return String(a.code).toUpperCase()===amb});if(!((S.ambassadors||{})[amb])&&!_ok)amb='';}catch(e){}}
  window.open=function(u,t){window.open=o;
   var m=/Commande%20%23([^%]+)/.exec(u),x='';
   if(com)x+='\nLivraison : '+com+' '+(fee?fmt(fee)+' F':'(à convenir)');else x+='\nLivraison : commune à préciser';
