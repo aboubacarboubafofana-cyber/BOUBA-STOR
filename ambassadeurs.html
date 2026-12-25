@@ -288,7 +288,22 @@ function afficherAdmin(){
     </div>`;
   }).join('');
 }
+/* Admin visible seulement avec ?admin=1 */
+if(new URLSearchParams(location.search).get('admin')==='1'){
+  const t=document.getElementById('tabAdmin');
+  if(t) t.style.display='inline-block';
+}
 
+/* Connexion automatique : se souvenir du code */
+(function(){
+  const saved=(localStorage.getItem('bouba_amb_code')||'').trim().toUpperCase();
+  if(saved && ambs.some(a=>a.code===saved && a.statut==='Actif')){
+    document.getElementById('loginCode').value=saved;
+    ouvrir(saved);
+    const tabs=document.querySelectorAll('.tabs .tab');
+    if(tabs[1]) onglet('espace', tabs[1]);
+  }
+})();
 afficherAdmin();
 </script>
 </body>
