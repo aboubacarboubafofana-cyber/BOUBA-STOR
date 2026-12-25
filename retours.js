@@ -18,7 +18,6 @@
     .rm-checkbox-item input { width:18px; height:18px; accent-color:gold; cursor:pointer; }
     .rm-btn-submit { width:100%; padding:14px; background:gold; color:#000; border:none; border-radius:8px; font-weight:900; font-size:15px; cursor:pointer; margin-bottom:10px; }
     .rm-btn-close { width:100%; padding:12px; background:#333; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer; }
-
     .rt-card { background:#111; border:1px solid #333; border-radius:10px; padding:12px; margin-bottom:10px; color:#fff; }
     .rt-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #222; padding-bottom:8px; }
     .rt-title { color:gold; font-weight:bold; font-size:14px; }
@@ -74,42 +73,56 @@
   `;
   document.body.appendChild(adminModal);
 
-  // 4. LE BOUTON INTELLIGENT
-  window.openRetourModal = function() {
+  // 4. BOUTON INTELLIGENT
+  window.openRetourModal = async function() {
     var isAdminUser = (typeof isAdmin !== 'undefined' && isAdmin) || (window.isAdmin === true);
     
     if (isAdminUser) {
+      if (typeof sub === 'function') { try { sub('returns'); } catch(e){} }
       renderAdminRetoursUI();
       document.getElementById('retourAdminModal').classList.add('show');
     } else {
-      if (typeof me === 'undefined' || !me || !me.phone) { alert("Connectez-vous pour faire un retour."); return; }
+      if (typeof me === 'undefined' || !me) { alert("Connectez-vous pour faire un retour."); return; }
       var select = document.getElementById('rtOrderSelect');
-      select.innerHTML = '';
-      var allOrders = (window.S && window.S.orders) ? window.S.orders : {};
-      var myPhone = (me.phone || '').replace(/\D/g, '');
-      
-      var userOrders = Object.values(allOrders).filter(function(o) {
-        // On compare les numéros de téléphone
-        return o && o.phone && o.phone.replace(/\D/g, '') === myPhone && o.status !== 'annulée';
-      }).sort(function(a, b) { return b.date - a.date; });
+      select.innerHTML = '<option value="">Chargement de vos commandes...</option>';
+      document.getElementById('retourModal').classList.add('show');
+
+      var ordersList = [];
+      try {
+        var r = await fetch('/api/mes-commandes?key=' + encodeURIComponent(me.key || '') + '&t=' + Date.now(), {cache:'no-store'});
+        if (r.ok) {
+          var j = await r.json();
+          ordersList = j.orders || [];
+        }
+      } catch(e) {}
+
+      // Fallback sur S.orders si l'API ne répond pas
+      if (!ordersList.length && window.S && window.S.orders) {
+        ordersList = Object.values(window.S.orders);
+      }
+
+      var myPhone = (me.phone || me.key || '').replace(/\D/g, '').slice(-8);
+      var userOrders = ordersList.filter(function(o) {
+        if (!o) return false;
+        var st = String(o.status || '').toLowerCase();
+        if (st.indexOf('annul') > -1 || st.indexOf('retour') > -1) return false;
+        var ph = String(o.phone || '').replace(/\D/g, '').slice(-8);
+        return ph === myPhone || !myPhone;
+      }).sort(function(a, b) { return (b.date || 0) - (a.date || 0); });
 
       if (userOrders.length === 0) { 
-        select.innerHTML = '<option value="">Aucune commande trouvée pour ce numéro.</option>'; 
+        select.innerHTML = '<option value="">Aucune commande trouvée pour ce compte.</option>'; 
       } else {
         select.innerHTML = '<option value="">-- Choisir l\'article à retourner --</option>';
         userOrders.forEach(function(o) {
-          if (o.items && o.items.length > 0) {
-            o.items.forEach(function(item, index) {
-              var opt = document.createElement('option');
-              // On stocke l'ID de la commande et l'index de l'article séparés par ||
-              opt.value = o.id + '||' + index;
-              opt.text = 'Cmd #' + o.id.slice(-4) + ' - ' + item.name + ' (' + item.price + ' F)';
-              select.appendChild(opt);
-            });
-          }
+          (o.items || []).forEach(function(item, index) {
+            var opt = document.createElement('option');
+            opt.value = o.id + '||' + index;
+            opt.text = 'Cmd #' + String(o.id).slice(-6) + ' - ' + (item.name || 'Article') + ' (' + item.price + ' F)';
+            select.appendChild(opt);
+          });
         });
       }
-      document.getElementById('retourModal').classList.add('show');
     }
   };
 
@@ -122,22 +135,31 @@
     if (!selectedVal) { alert("Sélectionnez l'article à retourner."); return; }
     if (!reasonInput) { alert("Cochez un motif."); return; }
     
-    // On récupère l'ID de la commande et l'index de l'article
     var parts = selectedVal.split('||');
     var orderId = parts[0];
     var itemIndex = parseInt(parts[1]);
-    
+
+    // Récupère l'article depuis S.orders ou via l'API
     var order = (window.S && window.S.orders) ? window.S.orders[orderId] : null;
-    var item = (order && order.items && order.items[itemIndex]) ? order.items[itemIndex] : {};
+    if (!order) {
+      try {
+        var r = await fetch('/api/mes-commandes?key=' + encodeURIComponent((me && me.key) || '') + '&t=' + Date.now(), {cache:'no-store'});
+        if (r.ok) {
+          var j = await r.json();
+          order = (j.orders || []).find(function(x){ return String(x.id) === String(orderId); });
+        }
+      } catch(e) {}
+    }
+    var item = (order && order.items && order.items[itemIndex]) ? order.items[itemIndex] : { name: 'Article', price: 0, qty: 1 };
 
     var id = 'ret_' + Date.now();
     var obj = {
       id: id, 
       orderId: orderId, 
-      clientName: me.name, 
-      clientPhone: me.phone,
+      clientName: (me && me.name) || '', 
+      clientPhone: (me && me.phone) || '',
       productName: item.name || 'Article', 
-      amount: item.price * (item.qty || 1), // On prend le prix de l'article spécifique
+      amount: (Number(item.price) || 0) * (Number(item.qty) || 1),
       reason: reasonInput.value, 
       details: details, 
       status: 'attente', 
@@ -146,8 +168,11 @@
 
     if (typeof window.write === 'function') {
       try {
+        // 1) Enregistre la demande dans returns/
         await window.write('returns/' + id, obj);
-        alert('✅ Demande envoyée ! L\'admin va l\'examiner.');
+        // 2) Met aussi à jour le statut de la commande dans orders/ pour qu'elle passe dans ANNULÉES / RETOURS
+        await window.write('orders/' + orderId + '/status', 'retour demandé');
+        alert('✅ Demande envoyée ! Votre commande passe dans « Retours ».');
         document.getElementById('retourModal').classList.remove('show');
       } catch (e) { alert('Erreur : ' + e.message); }
     }
@@ -157,7 +182,7 @@
   function renderAdminRetoursUI() {
     var body = document.getElementById('adminRetoursList');
     var allRetours = (window.S && window.S.returns) ? window.S.returns : {};
-    var list = Object.values(allRetours).sort((a, b) => b.date - a.date);
+    var list = Object.values(allRetours).sort((a, b) => (b.date || 0) - (a.date || 0));
     var html = '';
     
     if (list.length === 0) {
@@ -171,10 +196,10 @@
 
         html += `
           <div class="rt-card">
-            <div class="rt-header"><span class="rt-title">Cmd #${r.orderId.slice(-4)}</span><span class="rt-status ${sCls}">${sTxt}</span></div>
-            <div class="rt-info">Client : <b>${r.clientName}</b> (${r.clientPhone})</div>
-            <div class="rt-info">Article : <b>${r.productName}</b> - ${Number(r.amount).toLocaleString('fr-FR')} F</div>
-            <div class="rt-info">Motif : <b style="color:gold">${r.reason}</b></div>
+            <div class="rt-header"><span class="rt-title">Cmd #${String(r.orderId || '').slice(-6)}</span><span class="rt-status ${sCls}">${sTxt}</span></div>
+            <div class="rt-info">Client : <b>${r.clientName || ''}</b> (${r.clientPhone || ''})</div>
+            <div class="rt-info">Article : <b>${r.productName || ''}</b> - ${Number(r.amount || 0).toLocaleString('fr-FR')} F</div>
+            <div class="rt-info">Motif : <b style="color:gold">${r.reason || ''}</b></div>
             ${r.details ? '<div class="rt-reason">" ' + r.details + ' "</div>' : ''}
         `;
         if (r.status === 'attente') {
@@ -195,8 +220,17 @@
   // 7. Action Admin
   window.actionRetour = async function(id, action) {
     if (!confirm("Confirmer cette action ?")) return;
+    var allRetours = (window.S && window.S.returns) ? window.S.returns : {};
+    var ret = allRetours[id];
+    var orderId = ret ? ret.orderId : null;
+
     if (typeof window.write === 'function') {
       await window.write('returns/' + id + '/status', action);
+      if (orderId) {
+        if (action === 'rembourse') await window.write('orders/' + orderId + '/status', 'remboursé');
+        else if (action === 'echange') await window.write('orders/' + orderId + '/status', 'retour échangé');
+        else if (action === 'refuse') await window.write('orders/' + orderId + '/status', 'livrée');
+      }
       alert('Action validée !');
       renderAdminRetoursUI();
     }
