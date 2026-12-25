@@ -213,6 +213,7 @@ function maj(){
   document.getElementById('vCA').textContent = ca.toLocaleString('fr-FR')+' F';
   document.getElementById('vCom').textContent = com.toLocaleString('fr-FR')+' F';
   document.getElementById('vSolde').textContent = (com-paye).toLocaleString('fr-FR')+' F';
+ document.getElementById('vPaye').textContent = paye.toLocaleString('fr-FR')+' F';
 }
 
 function copier(){navigator.clipboard.writeText(document.getElementById('dashLien').textContent);msg('📋 Lien copié !')}
