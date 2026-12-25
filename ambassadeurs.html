@@ -183,20 +183,25 @@ function changerCode(){
 
 function vraiesVentes(code){
   const out = [];
-  // 1. Ventes ajoutées manuellement dans l'admin
+  // 1. Ventes ajoutées manuellement
   ventes.filter(x=>x.code===code).forEach(x=>out.push(x));
 
-  // 2. Vraies commandes de l'application (copiées par alertes.js)
+  // 2. Vraies commandes (Firebase en priorité, sinon copie locale)
   try{
-    const mirror = JSON.parse(localStorage.getItem('bouba_orders_mirror') || '{}');
-    const list = Array.isArray(mirror) ? mirror : Object.values(mirror);
+    const fbO = (window.FB_ORDERS && Object.keys(window.FB_ORDERS).length)
+      ? window.FB_ORDERS
+      : JSON.parse(localStorage.getItem('bouba_orders_mirror') || '{}');
+    const list = Array.isArray(fbO) ? fbO : Object.values(fbO);
     const a = ambs.find(x=>x.code===code);
     const taux = a ? a.taux : 10;
     const paidIds = JSON.parse(localStorage.getItem('bouba_paid_amb') || '[]');
 
     list.forEach(o=>{
+      if(!o) return;
       const c = String(o.codeAmbassadeur || o.ref || '').toUpperCase();
       if(c !== code) return;
+      const st = String(o.status || 'en attente').toLowerCase();
+      if(st === 'annulée' || st === 'annulee') return;
       if(out.some(v=>v.id===o.id)) return;
 
       const montant = +o.total || 0;
@@ -205,7 +210,7 @@ function vraiesVentes(code){
         code: code,
         montant: montant,
         com: Math.round(montant * (taux/100)),
-        paye: o.status === 'livrée' || paidIds.indexOf(o.id) > -1
+        paye: o.ambPaye === true || o.status === 'livrée' || paidIds.indexOf(o.id) > -1
       });
     });
   }catch(e){}
