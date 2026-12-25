@@ -330,7 +330,7 @@ afficherAdmin();
       ]);
       const app = initializeApp(FB_CFG, "amb-live");
       const db = getDatabase(app);
-
+window.__FB_DB = db; window.__FB_REF = ref; window.__FB_SET = set;
       // Commandes en direct
       onValue(ref(db, 'orders'), snap => {
         window.FB_ORDERS = snap.val() || {};
