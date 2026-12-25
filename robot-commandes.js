@@ -50,7 +50,7 @@
 
     const entete = `
       <div style="display:flex;align-items:center;gap:12px;padding:12px 4px 8px">
-        <button onclick="if(typeof closeAll==='function')closeAll();else history.back();"
+        <button onclick="location.href='/'"
           style="background:#222;color:#fff;border:1px solid #444;border-radius:20px;padding:8px 14px;font-weight:700;font-size:14px">
           ← Retour
         </button>
