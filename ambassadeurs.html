@@ -324,7 +324,7 @@ afficherAdmin();
 
   (async function(){
     try{
-      const [{ initializeApp }, { getDatabase, ref, onValue }] = await Promise.all([
+      const [{ initializeApp }, { getDatabase, ref, onValue, set }] = await Promise.all([
         import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"),
         import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js")
       ]);
