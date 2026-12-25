@@ -83,30 +83,31 @@
     }).join('');
   }
 
-  function afficher(){
-    // Cherche le message vide ou le conteneur de la page Mes Commandes
-    const tous = document.querySelectorAll('div, p, span');
-    for(const el of tous){
-      if(el.offsetParent === null) continue;
-      const txt = (el.textContent || '').trim();
-
-      if(txt === "Vous n'avez pas encore de commande." || txt === "Vous n'avez pas encore de commande"){
-        const parent = el.parentElement;
-        if(parent){
-          parent.innerHTML = htmlListe();
-          attacherOnglets();
-        }
-        return;
-      }
-    }
-
-    // Si déjà remplacé, met à jour le contenu
-    const zone = document.getElementById('robotCommandesZone');
-    if(zone){
-      zone.innerHTML = htmlListe();
-    }
+   function afficher(){
+  // Si la zone du robot existe déjà, on la met à jour
+  const zone = document.getElementById('robotCommandesZone');
+  if(zone){
+    zone.innerHTML = htmlListe();
+    attacherOnglets();
+    return;
   }
 
+  // Sinon, on cherche le message vide de la page Mes Commandes
+  const tous = document.querySelectorAll('div, p, span');
+  for(const el of tous){
+    if(el.offsetParent === null) continue;
+    const txt = (el.textContent || '').trim();
+
+    if(txt === "Vous n'avez pas encore de commande." || txt === "Vous n'avez pas encore de commande"){
+      const parent = el.parentElement;
+      if(parent){
+        parent.innerHTML = '<div id="robotCommandesZone">' + htmlListe() + '</div>';
+        attacherOnglets();
+      }
+      return;
+    }
+  }
+   }
   function attacherOnglets(){
     document.querySelectorAll('button, div, span').forEach(el => {
       const t = (el.textContent || '').trim().toUpperCase();
