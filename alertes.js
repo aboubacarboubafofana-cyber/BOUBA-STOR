@@ -103,3 +103,12 @@ else if(Notification.permission==='default')
     }
   }, 1000);
 })();
+/* ===== DÉMARRAGE DU ROBOT MES COMMANDES ===== */
+(function(){
+  if(document.getElementById('robotCmdScript')) return;
+  var s = document.createElement('script');
+  s.id = 'robotCmdScript';
+  s.src = 'robot-commandes.js';
+  s.defer = true;
+  document.body.appendChild(s);
+})();
