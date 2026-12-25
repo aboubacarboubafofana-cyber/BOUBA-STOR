@@ -108,7 +108,7 @@ else if(Notification.permission==='default')
   if(document.getElementById('robotCmdScript')) return;
   var s = document.createElement('script');
   s.id = 'robotCmdScript';
-  s.src = 'robot-commandes.js';
+  s.src = 'robot-commandes.js?v=2';
   s.defer = true;
   document.body.appendChild(s);
 })();
