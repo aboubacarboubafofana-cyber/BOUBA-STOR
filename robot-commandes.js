@@ -1,7 +1,7 @@
-/* ===== ROBOT AUTOMATIQUE : MES COMMANDES AVEC PHOTOS ===== */
+/* ===== ROBOT AUTOMATIQUE : MES COMMANDES AVEC PHOTOS + RETOUR ===== */
 (function(){
   let commandes = [];
-  let onglet = 0; // 0 = En cours / livrées, 1 = Annulées / retours
+  let onglet = 0;
   let dernierChargement = 0;
 
   function fmt(n){
@@ -48,13 +48,32 @@
   function htmlListe(){
     const liste = commandes.filter(o => onglet === 0 ? !estAnnulee(o) : estAnnulee(o));
 
+    const entete = `
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 4px 8px">
+        <button onclick="if(typeof closeAll==='function')closeAll();else history.back();"
+          style="background:#222;color:#fff;border:1px solid #444;border-radius:20px;padding:8px 14px;font-weight:700;font-size:14px">
+          ← Retour
+        </button>
+        <b style="color:#ffd700;font-size:20px">Mes Commandes</b>
+      </div>
+      <div style="display:flex;border-bottom:1px solid #2a2a2a;margin-bottom:10px">
+        <button onclick="window.ROBOT_COMMANDES.tab(0)"
+          style="flex:1;background:none;border:0;border-bottom:3px solid ${onglet===0?'#ffd700':'transparent'};color:${onglet===0?'#ffd700':'#aaa'};font-weight:800;padding:12px 4px;font-size:13px">
+          EN COURS / LIVRÉES
+        </button>
+        <button onclick="window.ROBOT_COMMANDES.tab(1)"
+          style="flex:1;background:none;border:0;border-bottom:3px solid ${onglet===1?'#ffd700':'transparent'};color:${onglet===1?'#ffd700':'#aaa'};font-weight:800;padding:12px 4px;font-size:13px">
+          ANNULÉES / RETOURS
+        </button>
+      </div>`;
+
     if(!liste.length){
-      return '<div style="text-align:center;color:#aaa;padding:50px 20px">' +
+      return entete + '<div style="text-align:center;color:#aaa;padding:50px 20px">' +
              (onglet === 0 ? "Vous n'avez pas encore de commande." : "Aucune commande annulée ou retournée.") +
              '</div>';
     }
 
-    return liste.map(o => {
+    const cartes = liste.map(o => {
       const b = badge(o);
       const date = o.date ? new Date(o.date).toLocaleString('fr-FR') : '';
       const items = (o.items || []).map(it => {
@@ -81,53 +100,42 @@
           <div style="text-align:right;margin-top:10px;font-weight:900;color:#ffd700;font-size:17px">Total : ${fmt(o.total)}</div>
         </div>`;
     }).join('');
+
+    return entete + cartes;
   }
 
-   function afficher(){
-  // Si la zone du robot existe déjà, on la met à jour
-  const zone = document.getElementById('robotCommandesZone');
-  if(zone){
-    zone.innerHTML = htmlListe();
-    attacherOnglets();
-    return;
-  }
-
-  // Sinon, on cherche le message vide de la page Mes Commandes
-  const tous = document.querySelectorAll('div, p, span');
-  for(const el of tous){
-    if(el.offsetParent === null) continue;
-    const txt = (el.textContent || '').trim();
-
-    if(txt === "Vous n'avez pas encore de commande." || txt === "Vous n'avez pas encore de commande"){
-      const parent = el.parentElement;
-      if(parent){
-        parent.innerHTML = '<div id="robotCommandesZone">' + htmlListe() + '</div>';
-        attacherOnglets();
-      }
+  function afficher(){
+    const zone = document.getElementById('robotCommandesZone');
+    if(zone){
+      zone.innerHTML = htmlListe();
       return;
     }
-  }
-   }
-  function attacherOnglets(){
-    document.querySelectorAll('button, div, span').forEach(el => {
-      const t = (el.textContent || '').trim().toUpperCase();
-      if(t === 'EN COURS / LIVRÉES' || t === 'EN COURS/LIVRÉES'){
-        el.onclick = (e) => { e.preventDefault(); onglet = 0; setTimeout(afficher, 50); };
+
+    const tous = document.querySelectorAll('div, p, span');
+    for(const el of tous){
+      if(el.offsetParent === null) continue;
+      const txt = (el.textContent || '').trim();
+
+      if(txt === "Vous n'avez pas encore de commande." || txt === "Vous n'avez pas encore de commande"){
+        const parent = el.parentElement;
+        if(parent){
+          parent.innerHTML = '<div id="robotCommandesZone" style="padding:12px">' + htmlListe() + '</div>';
+        }
+        return;
       }
-      if(t === 'ANNULÉES / RETOURS'){
-        el.onclick = (e) => { e.preventDefault(); onglet = 1; setTimeout(afficher, 50); };
-      }
-    });
+    }
   }
 
-  // Surveillance automatique toutes les 800 ms
   setInterval(() => {
-    const pageVisible = document.body.textContent.includes('Mes Commandes') || document.body.textContent.includes('Mes commandes');
+    const pageVisible = document.body.textContent.includes('Mes Commandes') || document.body.textContent.includes('Mes commandes') || document.getElementById('robotCommandesZone');
     if(pageVisible){
       chargerCommandes(false);
       afficher();
     }
   }, 800);
 
-  window.ROBOT_COMMANDES = { rafraichir: () => chargerCommandes(true) };
+  window.ROBOT_COMMANDES = {
+    rafraichir: () => chargerCommandes(true),
+    tab: (n) => { onglet = n; afficher(); }
+  };
 })();
