@@ -33,17 +33,19 @@
   }
 
   function estAnnulee(o){
-    const s = String(o.status || '').toLowerCase();
-    return /annul|retour|rembours/.test(s);
-  }
+  const s = String(o.status || '').toLowerCase();
+  return /annul|retour|rembours/.test(s) || o.retour === true || o.rembourse === true || o.demandeRetour === true;
+}
 
-  function badge(o){
-    const s = String(o.status || 'en attente').toLowerCase();
-    if(/livr/.test(s)) return {txt:'LIVRÉE', col:'#25d366'};
-    if(/confirm/.test(s)) return {txt:'CONFIRMÉE', col:'#2d7ff9'};
-    if(/annul|retour/.test(s)) return {txt:'ANNULÉE', col:'#ff5a5a'};
-    return {txt:'EN ATTENTE', col:'#ff9f1a'};
-  }
+function badge(o){
+  const s = String(o.status || 'en attente').toLowerCase();
+  if(/rembours/.test(s) || o.rembourse === true) return {txt:'REMBOURSÉ', col:'#9c27b0'};
+  if(/retour/.test(s) || o.retour === true || o.demandeRetour === true) return {txt:'RETOURNÉ', col:'#ff9800'};
+  if(/annul/.test(s)) return {txt:'ANNULÉE', col:'#ff5a5a'};
+  if(/livr/.test(s)) return {txt:'LIVRÉE', col:'#25d366'};
+  if(/confirm/.test(s)) return {txt:'CONFIRMÉE', col:'#2d7ff9'};
+  return {txt:'EN ATTENTE', col:'#ff9f1a'};
+}
 
   function htmlListe(){
     const liste = commandes.filter(o => onglet === 0 ? !estAnnulee(o) : estAnnulee(o));
