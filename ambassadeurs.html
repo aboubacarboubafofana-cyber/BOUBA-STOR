@@ -161,16 +161,24 @@ function inscrire(){
   save();msg('✅ Candidature envoyée : '+code);
 }
 
-function ouvrir(){
-  const c=document.getElementById('loginCode').value.trim().toUpperCase();
+function ouvrir(codeForce){
+  const c=(codeForce || document.getElementById('loginCode').value).trim().toUpperCase();
   const a=ambs.find(x=>x.code===c);
   if(!a)return msg('❌ Code introuvable');
   if(a.statut!=='Actif')return msg('⏳ En attente de validation admin');
   courant=a;
+  localStorage.setItem('bouba_amb_code', a.code);
   document.getElementById('dash').classList.remove('hide');
   document.getElementById('dashNom').textContent='👑 '+a.nom;
   document.getElementById('dashLien').textContent=location.origin+'/?ref='+a.code;
   maj();
+}
+
+function changerCode(){
+  localStorage.removeItem('bouba_amb_code');
+  courant=null;
+  document.getElementById('dash').classList.add('hide');
+  msg('🚪 Code oublié');
 }
 
 function vraiesVentes(code){
