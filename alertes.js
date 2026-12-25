@@ -78,3 +78,28 @@ else if(Notification.permission==='default')
     }catch(e){}
   }, 2000);
 })();
+/* ===== BOUTON AMBASSADEURS DANS MON ESPACE CLIENT ===== */
+(function(){
+  setInterval(function(){
+    if(document.getElementById('btnAmbCompte')) return;
+    var els = document.querySelectorAll('div, span, b, p');
+    for(var i=0; i<els.length; i++){
+      var el = els[i];
+      if(el.offsetParent === null) continue;
+      var t = (el.textContent || '').trim();
+      if(t.indexOf('Mes commandes') > -1 && t.length < 80 && !el.querySelector('a#btnAmbCompte')){
+        var row = el;
+        while(row.parentNode && row.parentNode.textContent.length < 120 && row.parentNode.offsetParent !== null){
+          row = row.parentNode;
+        }
+        var a = document.createElement('a');
+        a.id = 'btnAmbCompte';
+        a.href = 'ambassadeurs.html';
+        a.innerHTML = '<span style="font-size:20px">👑</span> <b style="flex:1;margin-left:10px">Espace Ambassadeurs</b> <span style="font-size:18px">›</span>';
+        a.style.cssText = 'display:flex;align-items:center;padding:15px 16px;margin:10px 12px;border-radius:14px;background:linear-gradient(135deg,#f5c542,#d4a017);color:#000;font-weight:900;text-decoration:none;box-shadow:0 6px 18px rgba(245,197,66,.35);';
+        row.parentNode.insertBefore(a, row);
+        break;
+      }
+    }
+  }, 1000);
+})();
