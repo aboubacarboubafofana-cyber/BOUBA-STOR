@@ -64,7 +64,7 @@ module.exports = async (req, res) => {
   const image = origin + '/api/og?id=' + encodeURIComponent(a.id) + v;
   const raw = origin + '/api/img?id=' + encodeURIComponent(a.id) + v;
   const url = origin + '/api/p?id=' + encodeURIComponent(a.id);
-  const target = origin + '/accueil.html?a=' + encodeURIComponent(a.id) + '&src=share' + (ref ? '&ref=' + encodeURIComponent(ref) : '');
+  const target = origin + '/?a=' + encodeURIComponent(a.id) + '&src=share';
   const wa = 'https://wa.me/' + (intl(a.phone) || WA_DEFAULT) + '?text=' + encodeURIComponent('Bonjour, je suis intéressé par : ' + a.name + ' (' + money(a.price) + ')');
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: a.name, image: raw, offers: { '@type': 'Offer', price: String(Math.round(a.price)), priceCurrency: 'XOF' } }).replace(/</g, '\\u003c');
 
