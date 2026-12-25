@@ -45,7 +45,7 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
 
   if (!a) {
-    const fallback = origin + '/accueil.html' + (ref ? '?ref=' + encodeURIComponent(ref) : '');
+    const fallback = origin + '/' + (ref ? '?ref=' + encodeURIComponent(ref) : '');
     return res.status(200).send(html({
       target: fallback,
       url: fallback,
