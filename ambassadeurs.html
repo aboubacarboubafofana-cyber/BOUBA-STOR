@@ -135,7 +135,30 @@ let ambs=JSON.parse(localStorage.getItem(K_AMB)||'[]');
 let ventes=JSON.parse(localStorage.getItem(K_VTE)||'[]');
 let courant=null;
 
-function save(){localStorage.setItem(K_AMB,JSON.stringify(ambs));localStorage.setItem(K_VTE,JSON.stringify(ventes))}
+function save(){
+  localStorage.setItem(K_AMB, JSON.stringify(ambs));
+  localStorage.setItem(K_VTE, JSON.stringify(ventes));
+  try{
+    if(window.__FB_DB && window.__FB_REF && window.__FB_SET){
+      ambs.forEach(a=>{
+        const code = String(a.code || '').trim().toUpperCase();
+        if(!code) return;
+        window.__FB_SET(window.__FB_REF(window.__FB_DB, 'ambassadors/' + code), {
+          code: code,
+          nom: a.nom || '',
+          name: a.nom || '',
+          tel: a.tel || '',
+          phone: a.tel || '',
+          taux: Number(a.taux) || 10,
+          pct: Number(a.taux) || 10,
+          statut: a.statut || 'Actif',
+          status: a.statut || 'Actif',
+          date: a.id || Date.now()
+        }).catch(()=>{});
+      });
+    }
+  }catch(e){}
+}
 function msg(t){const x=document.getElementById('toast');x.textContent=t;x.classList.add('on');setTimeout(()=>x.classList.remove('on'),2000)}
 function onglet(id,el){
   ['devenir','espace','admin'].forEach(x=>document.getElementById('p-'+x).classList.add('hide'));
