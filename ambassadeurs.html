@@ -192,6 +192,7 @@ function ouvrir(codeForce){
   courant=a;
   localStorage.setItem('bouba_amb_code', a.code);
   document.getElementById('dash').classList.remove('hide');
+ document.getElementById('loginCard').classList.add('hide');
   document.getElementById('dashNom').textContent='👑 '+a.nom;
   document.getElementById('dashLien').textContent=location.origin+'/?ref='+a.code;
   maj();
