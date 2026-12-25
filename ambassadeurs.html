@@ -311,5 +311,64 @@ if(new URLSearchParams(location.search).get('admin')==='1'){
 })();
 afficherAdmin();
 </script>
+ <script>
+(function(){
+  const FB_CFG = {
+    apiKey: "AIzaSyAnLLXpUC35OleB0hCLUXnLU0lMiesY7j4",
+    authDomain: "project-f4477c80-7c55-4db7-b2e.firebaseapp.com",
+    databaseURL: "https://project-f4477c80-7c55-4db7-b2e-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "project-f4477c80-7c55-4db7-b2e"
+  };
+
+  window.FB_ORDERS = window.FB_ORDERS || {};
+
+  (async function(){
+    try{
+      const [{ initializeApp }, { getDatabase, ref, onValue }] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js")
+      ]);
+      const app = initializeApp(FB_CFG, "amb-live");
+      const db = getDatabase(app);
+
+      // Commandes en direct
+      onValue(ref(db, 'orders'), snap => {
+        window.FB_ORDERS = snap.val() || {};
+        if(typeof courant !== 'undefined' && courant && typeof maj === 'function') maj();
+        if(typeof afficherAdmin === 'function') afficherAdmin();
+      });
+
+      // Ambassadeurs en direct (si tu les ajoutes côté Firebase)
+      onValue(ref(db, 'ambassadors'), snap => {
+        const data = snap.val() || {};
+        Object.keys(data).forEach(code => {
+          const f = data[code] || {};
+          const c = String(f.code || code).toUpperCase();
+          const ex = ambs.find(x => String(x.code).toUpperCase() === c);
+          if(!ex){
+            ambs.push({
+              id: f.date || Date.now(),
+              nom: f.nom || f.name || 'Ambassadeur',
+              tel: f.tel || f.phone || '',
+              code: c,
+              taux: Number(f.taux || f.pct || 10),
+              statut: f.statut || f.status || 'Actif'
+            });
+          } else {
+            ex.nom = f.nom || ex.nom;
+            ex.tel = f.tel || ex.tel;
+            ex.taux = Number(f.taux || ex.taux);
+            ex.statut = f.statut || ex.statut;
+          }
+        });
+        if(typeof save === 'function') save();
+        if(typeof courant !== 'undefined' && courant && typeof maj === 'function') maj();
+        if(typeof afficherAdmin === 'function') afficherAdmin();
+      });
+
+    }catch(e){ console.warn('Firebase live:', e); }
+  })();
+})();
+ </script>
 </body>
 </html>
