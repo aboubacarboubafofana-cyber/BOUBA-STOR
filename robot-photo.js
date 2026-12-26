@@ -1,98 +1,87 @@
-/* ===== ROBOT PHOTO ARTICLE v8 : utilise /api/img?id=ID et ne met JAMAIS le logo ===== */
+/* ===== ROBOT PHOTO ARTICLE v9 : répare accueil + fiche ?a=ID + tue l'erreur satPlatform ===== */
 (function(){
+  // 1. Empêche l'erreur "satPlatform is not defined"
+  window.satPlatform = window.satPlatform || function(){};
+  window.satFleet = window.satFleet || function(){};
+
   function getId(){
     var q = new URLSearchParams(location.search);
     return (q.get('a') || q.get('id') || '').trim();
   }
 
-  function corrigerPhoto(){
-    var id = getId();
-    if(!id) return;
+  function estMauvaise(img, id){
+    if(!img) return true;
+    var src = img.getAttribute('src') || '';
+    if(!src) return true;
+    if(src.indexOf('data:image/gif') > -1) return true; // gif transparent
+    if(src.indexOf('icon-') > -1 || src.indexOf('og-bouba') > -1 || src.indexOf('logo') > -1) return true;
+    if(img.complete && img.naturalWidth <= 1) return true;
+    if(id && src.indexOf(encodeURIComponent(id)) < 0 && src.indexOf(id) < 0 && src.indexOf('firebasestorage') < 0 && src.indexOf('data:image') < 0) return true;
+    return false;
+  }
 
-    // 1. Trouver la fiche produit (contenant "Vendu par")
-    var tous = document.querySelectorAll('div, section, article');
-    var modal = null;
-    for(var i=0;i<tous.length;i++){
-      var el = tous[i];
-      var txt = el.textContent || '';
-      if(txt.indexOf('Vendu par') > -1 && txt.length < 1400){
-        modal = el;
-        // remonter jusqu'au conteneur qui a les boutons "Ajouter au panier"
-        while(modal.parentElement && modal.parentElement !== document.body &&
-              modal.textContent.length < 1400 && modal.parentElement.textContent.indexOf('Ajouter au panier') > -1){
-          modal = modal.parentElement;
-        }
-        break;
-      }
+  function reparerImg(img, id){
+    if(!img || !id) return;
+    var bonneUrl = location.origin + '/api/img?id=' + encodeURIComponent(id);
+    img.setAttribute('data-ig-keep','1');
+    img.setAttribute('data-ok','1');
+    img.removeAttribute('data-ig-dead');
+    img.removeAttribute('data-ig-try');
+    img.style.setProperty('opacity','1','important');
+    img.style.setProperty('visibility','visible','important');
+    img.style.setProperty('display','block','important');
+    img.onerror = function(){
+      this.onerror = null;
+      // Réessayer avec un paramètre anti-cache, jamais le logo
+      this.src = location.origin + '/api/img?id=' + encodeURIComponent(id) + '&t=' + Date.now();
+    };
+    if(estMauvaise(img, id)){
+      img.src = bonneUrl;
     }
-    if(!modal) return;
+  }
 
-    // 2. Trouver la grande image (pas le petit X ni le logo du header)
-    var imgs = modal.querySelectorAll('img');
-    var cible = null;
-    for(var j=0;j<imgs.length;j++){
-      var im = imgs[j];
-      var r = im.getBoundingClientRect();
-      if(r.width >= 60 || r.height >= 60){
-        cible = im;
-        break;
-      }
-    }
-    if(!cible){
-      // Créer une image si le cadre est vide
-      var divs = modal.querySelectorAll('div');
-      for(var k=0;k<divs.length;k++){
-        var d = divs[k];
-        var rd = d.getBoundingClientRect();
-        if(rd.width > 150 && rd.height > 120 && d.querySelectorAll('button').length === 0){
-          cible = document.createElement('img');
-          d.innerHTML = '';
-          d.appendChild(cible);
+  function corriger(){
+    var idUrl = getId();
+
+    // A. Fiche produit (?a=ID)
+    if(idUrl){
+      var noeuds = document.querySelectorAll('div, section, article');
+      for(var i=0; i<noeuds.length; i++){
+        var el = noeuds[i];
+        var txt = el.textContent || '';
+        if(txt.indexOf('Vendu par') > -1 && txt.length < 1400){
+          var modal = el;
+          while(modal.parentElement && modal.parentElement !== document.body &&
+                modal.textContent.length < 1400 && modal.parentElement.textContent.indexOf('Ajouter au panier') > -1){
+            modal = modal.parentElement;
+          }
+          var imgs = modal.querySelectorAll('img');
+          for(var j=0; j<imgs.length; j++){
+            var r = imgs[j].getBoundingClientRect();
+            if(r.width >= 50 || r.height >= 50){
+              reparerImg(imgs[j], idUrl);
+              break;
+            }
+          }
           break;
         }
       }
     }
-    if(!cible) return;
 
-    // 3. Protéger contre dieu-images.js
-    cible.setAttribute('data-ig-keep','1');
-    cible.setAttribute('data-ok','1');
-    cible.removeAttribute('data-ig-dead');
-    cible.removeAttribute('data-ig-try');
-    cible.style.setProperty('width','100%','important');
-    cible.style.setProperty('height','240px','important');
-    cible.style.setProperty('max-height','260px','important');
-    cible.style.setProperty('object-fit','contain','important');
-    cible.style.setProperty('background','#111','important');
-    cible.style.setProperty('border-radius','14px','important');
-    cible.style.setProperty('opacity','1','important');
-    cible.style.setProperty('visibility','visible','important');
-    cible.style.setProperty('display','block','important');
-
-    // 4. Choisir la bonne source (jamais le logo !)
-    var bonneUrl = '';
-    try{
-      if(window.__baImg && window.__baImg[id]) bonneUrl = window.__baImg[id];
-    }catch(e){}
-    if(!bonneUrl){
-      bonneUrl = location.origin + '/api/img?id=' + encodeURIComponent(id);
-    }
-
-    var src = cible.getAttribute('src') || '';
-    var estLogo = (src.indexOf('icon-') > -1 || src.indexOf('og-bouba') > -1 || src.indexOf('logo') > -1);
-    var estBonne = (src.indexOf(encodeURIComponent(id)) > -1 || src === bonneUrl);
-
-    if(estLogo || !estBonne){
-      cible.onerror = function(){
-        // Si erreur, réessayer avec /api/img?id=ID (jamais le logo)
-        this.onerror = null;
-        var alt = location.origin + '/api/img?id=' + encodeURIComponent(id) + '&t=' + Date.now();
-        if(this.src !== alt) this.src = alt;
-      };
-      cible.src = bonneUrl;
-    }
+    // B. Cartes de l'accueil (#grid .card[data-pid])
+    var cartes = document.querySelectorAll('#grid .card[data-pid], .card[data-pid]');
+    cartes.forEach(function(c){
+      var pid = c.getAttribute('data-pid');
+      if(!pid) return;
+      var im = c.querySelector('img');
+      if(!im) return;
+      if(estMauvaise(im, pid)){
+        reparerImg(im, pid);
+      }
+    });
   }
 
-  setInterval(corrigerPhoto, 250);
-  window.addEventListener('load', function(){ setTimeout(corrigerPhoto, 200); });
+  setInterval(corriger, 300);
+  window.addEventListener('load', function(){ setTimeout(corriger, 200); });
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(corriger, 200); });
 })();
