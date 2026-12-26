@@ -119,7 +119,7 @@ else if(Notification.permission==='default')
   if(document.getElementById('accueilFusionScript')) return;
   var s = document.createElement('script');
   s.id = 'accueilFusionScript';
-  s.src = 'accueil-fusion.js?v=2';
+  s.src = 'accueil-fusion.js?v=3';
   s.defer = true;
   document.body.appendChild(s);
 })();
