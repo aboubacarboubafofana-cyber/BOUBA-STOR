@@ -114,12 +114,3 @@ else if(Notification.permission==='default')
   s.defer = true;
   document.body.appendChild(s);
 })();
-/* ===== DÉMARRAGE DU ROBOT ARTICLES ===== */
-(function(){
-  if(document.getElementById('robotArticlesScript')) return;
-  var s = document.createElement('script');
-  s.id = 'robotArticlesScript';
-  s.src = 'robot-articles.js?v=1';
-  s.defer = true;
-  document.body.appendChild(s);
-})();
