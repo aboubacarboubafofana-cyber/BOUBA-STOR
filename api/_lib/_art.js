@@ -68,7 +68,7 @@ async function fsDoc(path, want) {
 // Realtime Database : d'abord en lecture publique ; si la base refuse (401/403, ex. productimgs), on relit avec le compte de service
 async function rtdbFetch(pq, ms) {
   const u = RTDB + '/' + pq;
-  let r = await tfetch(u, {}, ms);
+  let r = await tfetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'key=' + KEY, {}, ms);
   if ((r.status === 401 || r.status === 403) && process.env.FIREBASE_SA) {
     const t = await tok('https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email');
     r = await tfetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'access_token=' + encodeURIComponent(t), {}, ms);
