@@ -1,15 +1,14 @@
-/* ===== ROBOT PHOTO ARTICLE v6 : coopère avec dieu-images.js ===== */
+/* ===== ROBOT PHOTO ARTICLE v7 : force /api/img?id=ID et empêche dieu-images de remettre le logo ===== */
 (function(){
+  var lastTry = 0;
   function getId(){
     var q = new URLSearchParams(location.search);
     return (q.get('a') || q.get('id') || '').trim();
   }
-
   function corrigerPhoto(){
     var id = getId();
     if(!id) return;
 
-    // 1. Trouver la fiche produit ("Vendu par")
     var noeuds = document.querySelectorAll('div, section, article');
     var modal = null;
     for(var i=0; i<noeuds.length; i++){
@@ -26,27 +25,36 @@
     }
     if(!modal) return;
 
-    // 2. Trouver la grande image du haut
     var imgs = modal.querySelectorAll('img');
     var cible = null;
     for(var j=0; j<imgs.length; j++){
       var im = imgs[j];
       var r = im.getBoundingClientRect();
-      if(r.width >= 45 || r.height >= 45){
-        cible = im;
-        break;
+      if(r.width >= 45 || r.height >= 45){ cible = im; break; }
+    }
+    if(!cible){
+      var divs = modal.querySelectorAll('div');
+      for(var k=0; k<divs.length; k++){
+        var d = divs[k];
+        var rd = d.getBoundingClientRect();
+        if(rd.width > 150 && rd.height > 120 && d.querySelectorAll('button').length === 0){
+          var ni = document.createElement('img');
+          d.innerHTML = '';
+          d.appendChild(ni);
+          cible = ni;
+          break;
+        }
       }
     }
     if(!cible) return;
 
-    // 3. Empêcher dieu-images.js de remettre le logo
     cible.setAttribute('data-ig-keep', '1');
     cible.setAttribute('data-pid', id);
     cible.removeAttribute('data-ig-dead');
     cible.removeAttribute('data-ig-try');
-
-    // 4. Toujours afficher l'image
+    cible.setAttribute('data-ok', '1');
     cible.style.setProperty('width','100%','important');
+    cible.style.setProperty('height','240px','important');
     cible.style.setProperty('max-height','260px','important');
     cible.style.setProperty('object-fit','contain','important');
     cible.style.setProperty('background','#111','important');
@@ -55,18 +63,25 @@
     cible.style.setProperty('visibility','visible','important');
     cible.style.setProperty('display','block','important');
 
-    // 5. Mettre la vraie adresse /api/img?id=ID
     var bonneUrl = location.origin + '/api/img?id=' + encodeURIComponent(id) + '&v=' + Date.now();
     var src = cible.getAttribute('src') || '';
-    if(src.indexOf('/api/img?id=' + encodeURIComponent(id)) < 0 && src.indexOf('id=' + id) < 0){
-      cible.onerror = function(){
-        this.onerror = null;
-        this.src = location.origin + '/api/img?id=' + encodeURIComponent(id) + '&v=' + Date.now();
-      };
-      cible.src = bonneUrl;
+    var casse = (cible.complete && cible.naturalWidth === 0);
+
+    if(src.indexOf('/api/img?id=' + encodeURIComponent(id)) < 0 || casse){
+      if(Date.now() - lastTry > 1500){
+        lastTry = Date.now();
+        cible.onerror = function(){
+          this.onerror = null;
+          try{
+            var a = window.__baData && window.__baData[id] && window.__baData[id].a;
+            if(a && a.img && /^(https?:|data:image)/.test(a.img) && this.src !== a.img){ this.src = a.img; return; }
+          }catch(e){}
+          this.src = location.origin + '/icon-512.png';
+        };
+        cible.src = bonneUrl;
+      }
     }
   }
-
   setInterval(corrigerPhoto, 250);
   window.addEventListener('load', function(){ setTimeout(corrigerPhoto, 200); });
 })();
