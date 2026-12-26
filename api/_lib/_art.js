@@ -9,7 +9,7 @@ const FS = 'https://firestore.googleapis.com/v1/projects/' + PID + '/databases/(
 const SHOP = 'BOUBA STOR';
 const LIGHT = ['name', 'price', 'cat', 'desc', 'date', 'shopId', 'shopName', 'phone', 'owner', 'stock'];
 const b64 = b => Buffer.from(b).toString('base64url');
-const cleanId = s => { s = String(s == null ? '' : s).replace(/[^\w-]/g, ''); return /^[\w-]{3,60}$/.test(s) ? s : ''; };
+const cleanId = s => { s = String(s == null ? '' : s).replace(/[^\w-]/g, ''); s = s.replace(/^fs_art_/i, ''); return /^[\w-]{3,60}$/.test(s) ? s : ''; };
 
 // fetch avec délai maximum (évite qu'un lien de partage reste bloqué)
 async function tfetch(url, opts, ms) {
