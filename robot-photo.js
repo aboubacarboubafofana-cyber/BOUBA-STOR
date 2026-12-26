@@ -1,4 +1,4 @@
-/* ===== ROBOT PHOTO ARTICLE : remplace le logo par la vraie photo quand on ouvre ?a=ID ===== */
+/* ===== ROBOT PHOTO ARTICLE v2 : affiche la vraie photo de l'article ===== */
 (function(){
   function getId(){
     var q = new URLSearchParams(location.search);
@@ -9,16 +9,16 @@
     var id = getId();
     if(!id) return;
 
-    // Cherche la fenêtre qui contient "Vendu par"
+    // Trouver la fenêtre produit qui contient "Vendu par"
     var els = document.querySelectorAll('div, section');
     var modal = null;
     for(var i=0;i<els.length;i++){
       var el = els[i];
       if(el.offsetParent === null) continue;
       var txt = (el.textContent || '');
-      if(txt.indexOf('Vendu par') > -1 && txt.length < 800){
+      if(txt.indexOf('Vendu par') > -1 && txt.length < 1200){
         var p = el;
-        while(p.parentElement && p.parentElement.textContent.indexOf('Vendu par') > -1 && p.parentElement.textContent.length < 1000){
+        while(p.parentElement && p.parentElement.textContent.indexOf('Vendu par') > -1 && p.parentElement.textContent.length < 1500){
           p = p.parentElement;
         }
         modal = p;
@@ -28,32 +28,36 @@
     if(!modal) return;
 
     var img = modal.querySelector('img');
-    if(!img) return;
-
-    // Trouver la bonne adresse de la photo
-    var bonneImg = '';
-    try{
-      if(window.__baData && window.__baData[id] && window.__baData[id].a && window.__baData[id].a.img){
-        bonneImg = window.__baData[id].a.img;
-      }
-    }catch(e){}
-    if(!bonneImg && window.__baImg && window.__baImg[id]){
-      bonneImg = window.__baImg[id];
-    }
-    if(!bonneImg){
-      bonneImg = '/api/img?id=' + encodeURIComponent(id) + '&t=' + Date.now();
+    if(!img){
+      img = document.createElement('img');
+      modal.insertBefore(img, modal.firstChild);
     }
 
-    var src = img.getAttribute('src') || '';
-    // Si c'est le logo (icon-192 / icon-512) ou une image vide / pas celle de l'article
-    if(src.indexOf('icon-') > -1 || !src || (src.indexOf(id) < 0 && src.indexOf('data:image') < 0 && src.indexOf('firebasestorage') < 0 && src !== bonneImg)){
-      img.setAttribute('data-pid', id);
-      img.onerror = null;
+    var bonneImg = location.origin + '/api/img?id=' + encodeURIComponent(id);
+
+    // Empêcher l'application de masquer l'image
+    img.removeAttribute('data-pid');
+    img.setAttribute('data-ok','1');
+    img.style.setProperty('opacity','1','important');
+    img.style.setProperty('visibility','visible','important');
+    img.style.setProperty('display','block','important');
+    img.style.setProperty('width','100%','important');
+    img.style.setProperty('max-height','280px','important');
+    img.style.setProperty('object-fit','contain','important');
+    img.style.setProperty('background','#000','important');
+    img.style.setProperty('border-radius','14px','important');
+    img.style.setProperty('margin','10px 0','important');
+
+    if(img.getAttribute('data-src-ok') !== id){
+      img.setAttribute('data-src-ok', id);
+      img.onerror = function(){
+        this.onerror = null;
+        this.src = location.origin + '/icon-192.png';
+      };
       img.src = bonneImg;
-      img.style.objectFit = 'cover';
     }
   }
 
-  setInterval(corrigerPhoto, 500);
+  setInterval(corrigerPhoto, 400);
   window.addEventListener('load', function(){ setTimeout(corrigerPhoto, 300); });
 })();
