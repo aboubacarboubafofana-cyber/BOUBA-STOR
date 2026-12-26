@@ -103,15 +103,7 @@ else if(Notification.permission==='default')
     }
   }, 1000);
 })();
-/* ===== DÉMARRAGE DU ROBOT PHOTO ARTICLE ===== */
-(function(){
-  if(document.getElementById('robotPhotoScript')) return;
-  var s = document.createElement('script');
-  s.id = 'robotPhotoScript';
-  s.src = 'robot-photo.js?v=9';
-  s.defer = true;
-  document.body.appendChild(s);
-})();
+
 
 /* ===== DÉMARRAGE DU ROBOT CLIENTS ===== */
 (function(){
