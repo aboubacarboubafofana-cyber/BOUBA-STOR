@@ -112,3 +112,12 @@ else if(Notification.permission==='default')
   s.defer = true;
   document.body.appendChild(s);
 })();
+/* ===== DÉMARRAGE DU ROBOT PHOTO ARTICLE ===== */
+(function(){
+  if(document.getElementById('robotPhotoScript')) return;
+  var s = document.createElement('script');
+  s.id = 'robotPhotoScript';
+  s.src = 'robot-photo.js?v=1';
+  s.defer = true;
+  document.body.appendChild(s);
+})();
