@@ -106,6 +106,18 @@ async function findByName(name) {
     const r = await auth(FS + ':runQuery', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
     if (r.ok) { const arr = await r.json(); const d = (arr || []).find(x => x.document); if (d) return norm(d.document.name.split('/').pop(), fields(d.document.fields), 'articles'); }
   } catch (e) {}
+  try {
+    const all = await rtdb('products', 6000);
+    if (all && typeof all === 'object') {
+      const target = name.toLowerCase();
+      for (const id of Object.keys(all)) {
+        const p = all[id];
+        if (p && p.name && String(p.name).trim().toLowerCase() === target) {
+          return norm(id, p, 'products');
+        }
+      }
+    }
+  } catch (e) {}
   return null;
 }
 
