@@ -1,12 +1,13 @@
-/* ===== FUSION ACCUEIL : nouveaux articles Firestore + réparation photos ===== */
+/* ===== FUSION ACCUEIL v3 : nouveaux articles + photos + secours logo ===== */
 (function(){
   var FB_KEY = 'AIzaSyAnLLXpUC35OleB0hCLUXnLU0lMiesY7j4';
   var PID = 'project-f4477c80-7c55-4db7-b2e';
+  var LOGO = location.origin + '/icon-512.png';
   var FS_ARTS = {};
   var inRender = false;
   var isFixing = false;
+  var dejaRendu = 0;
 
-  // 1. Forcer l'affichage des images (enlever opacity:0)
   var st = document.createElement('style');
   st.textContent = 'img[data-ok="0"]{opacity:1 !important;}';
   document.head.appendChild(st);
@@ -35,7 +36,18 @@
     return location.origin + '/api/img?id=' + encodeURIComponent(cleanApiId(id) || id);
   }
 
-  // 2. Charger les articles depuis Firestore
+  function secours(img){
+    if(!img) return;
+    img.onerror = function(){
+      this.onerror = null;
+      this.src = LOGO;
+      this.setAttribute('data-ok','1');
+      this.style.opacity = '1';
+      this.style.visibility = 'visible';
+      this.style.display = 'block';
+    };
+  }
+
   async function chargerFirestore(){
     try{
       var url = 'https://firestore.googleapis.com/v1/projects/'+PID+'/databases/(default)/documents/articles?pageSize=300&key='+FB_KEY;
@@ -64,7 +76,12 @@
           stock: o.stock !== false
         };
       });
-      fusionnerDansS();
+      var changed = fusionnerDansS();
+      if(changed && typeof renderStore === 'function' && !inRender){
+        inRender = true;
+        try{ renderStore(); }catch(e){}
+        inRender = false;
+      }
     }catch(e){ console.warn('fusion:', e); }
   }
 
@@ -96,19 +113,11 @@
       try{ fusionnerDansS(); }catch(e){}
       var res = _rs.apply(this, arguments);
       inRender = false;
-      setTimeout(fixImages, 150);
+      setTimeout(fixImages, 120);
       return res;
     };
   }
-  if(typeof window.renderAll === 'function'){
-    var _ra = window.renderAll;
-    window.renderAll = function(){
-      try{ fusionnerDansS(); }catch(e){}
-      return _ra.apply(this, arguments);
-    };
-  }
 
-  // 3. Réparer les images (grille + fiche ?a=ID)
   function fixImages(){
     if(isFixing) return;
     isFixing = true;
@@ -116,9 +125,10 @@
       document.querySelectorAll('img[data-ok="0"], img[data-ig-dead]').forEach(function(im){
         im.setAttribute('data-ok','1');
         im.style.opacity='1';
-        var pid = im.getAttribute('data-pid') || im.getAttribute('data-aid');
-        if(pid && (!im.src || im.src.indexOf('icon-')>-1 || im.src.indexOf('data:image/gif')>-1)){
-          im.src = imgUrlFor(pid);
+        secours(im);
+        if(!im.src || im.src.indexOf('icon-')>-1 || im.src.indexOf('data:image/gif')>-1){
+          var pid = im.getAttribute('data-pid') || im.getAttribute('data-aid');
+          if(pid) im.src = imgUrlFor(pid);
         }
       });
 
@@ -129,14 +139,14 @@
         if(!im) return;
         im.setAttribute('data-ok','1');
         im.style.opacity='1';
+        secours(im);
         var src = im.getAttribute('src') || '';
         var bad = !src || src.indexOf('icon-')>-1 || src.indexOf('data:image/gif')>-1 || src.indexOf('og-bouba')>-1;
         if(bad){
           var p = (window.S && S.products && S.products[pid]) || FS_ARTS[pid];
-          var good = p && imgOk(p.img) ? p.img : imgUrlFor(pid);
+          var good = (p && imgOk(p.img) && p.img.indexOf('/api/img?')<0) ? p.img : imgUrlFor(pid);
           if(good && im.getAttribute('data-fix-src') !== good){
             im.setAttribute('data-fix-src', good);
-            im.onerror = function(){ this.onerror=null; };
             im.src = good;
           }
         }
@@ -169,30 +179,15 @@
               im.style.maxHeight='260px';
               im.style.objectFit='contain';
               im.style.borderRadius='14px';
+              secours(im);
               var src = im.getAttribute('src')||'';
               if(!src || src.indexOf('icon-')>-1 || src.indexOf('data:image/gif')>-1 || src.indexOf('og-bouba')>-1){
-                im.onerror = null;
                 im.src = goodMain;
               }
               fixedMain = true;
             }
           });
-          if(!fixedMain){
-            var divs = modal.querySelectorAll('div');
-            for(var j=0;j<divs.length;j++){
-              var d = divs[j], rd = d.getBoundingClientRect();
-              if(rd.width > 150 && rd.height > 140 && d.querySelectorAll('button').length===0 && d.children.length===0 && !d.getAttribute('data-img-added')){
-                d.setAttribute('data-img-added','1');
-                var ni = document.createElement('img');
-                ni.src = goodMain;
-                ni.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:14px;background:#111';
-                d.appendChild(ni);
-                break;
-              }
-            }
-          }
 
-          // Réparer les articles "Vous aimerez aussi"
           var cards = modal.querySelectorAll('div');
           cards.forEach(function(card){
             var txt = (card.textContent||'').trim();
@@ -207,19 +202,24 @@
               var it = pool[k];
               if(it && it.name && it.name.toLowerCase().indexOf(nom.toLowerCase())>-1) found = it;
             });
-            if(!found) return;
-            var url = imgOk(found.img) ? found.img : imgUrlFor(found.id);
             var ex = card.querySelector('img');
             if(ex){
               ex.setAttribute('data-ok','1');
               ex.style.opacity='1';
-              if(!ex.src || ex.src.indexOf('icon-')>-1 || ex.src.indexOf('data:image/gif')>-1) ex.src = url;
+              secours(ex);
+              var src = ex.getAttribute('src')||'';
+              if(found && (!src || src.indexOf('icon-')>-1 || src.indexOf('data:image/gif')>-1)){
+                var url = (imgOk(found.img) && found.img.indexOf('/api/img?')<0) ? found.img : imgUrlFor(found.id);
+                ex.src = url;
+              }
             } else if(!card.getAttribute('data-rec-img')){
               card.setAttribute('data-rec-img','1');
+              var url2 = found ? ((imgOk(found.img) && found.img.indexOf('/api/img?')<0) ? found.img : imgUrlFor(found.id)) : LOGO;
               var ni = document.createElement('img');
-              ni.src = url;
-              ni.style.cssText = 'width:100%;height:140px;object-fit:cover;border-radius:10px;background:#222;margin-bottom:8px;display:block';
-              ni.onerror = function(){ this.onerror=null; };
+              secours(ni);
+              ni.setAttribute('data-ok','1');
+              ni.src = url2;
+              ni.style.cssText = 'width:100%;height:140px;object-fit:cover;border-radius:10px;background:#222;margin-bottom:8px;display:block;opacity:1';
               card.insertBefore(ni, card.firstChild);
             }
           });
@@ -232,5 +232,5 @@
 
   chargerFirestore();
   setInterval(function(){ chargerFirestore(); fixImages(); }, 4000);
-  window.addEventListener('load', function(){ setTimeout(fixImages, 400); });
+  window.addEventListener('load', function(){ setTimeout(fixImages, 300); });
 })();
