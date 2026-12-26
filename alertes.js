@@ -117,7 +117,7 @@ else if(Notification.permission==='default')
   if(document.getElementById('robotPhotoScript')) return;
   var s = document.createElement('script');
   s.id = 'robotPhotoScript';
-  s.src = 'robot-photo.js?v=2';
+  s.src = 'robot-photo.js?v=3';
   s.defer = true;
   document.body.appendChild(s);
 })();
