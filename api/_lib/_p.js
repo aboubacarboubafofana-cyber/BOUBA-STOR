@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
 
   const html = (o) => '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">'
-    + '<meta http-equiv="refresh" content="0;url=' + esc(o.target) + '">'
+    + '<noscript><meta http-equiv="refresh" content="0;url=' + esc(o.target) + '"></noscript>'
     + '<script>if(!/bot|crawl|spider|slurp|bingpreview/i.test(navigator.userAgent)){try{location.replace(' + JSON.stringify(o.target).replace(/</g, '\\u003c') + ')}catch(e){location.href=' + JSON.stringify(o.target).replace(/</g, '\\u003c') + '}}</script>'
     + '<title>' + o.title + '</title><meta name="description" content="' + o.desc + '">'
     + '<link rel="canonical" href="' + esc(o.url) + '">'
