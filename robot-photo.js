@@ -1,58 +1,64 @@
-/* ===== ROBOT PHOTO ARTICLE v7 : force /api/img?id=ID et empêche dieu-images de remettre le logo ===== */
+/* ===== ROBOT PHOTO ARTICLE v8 : utilise /api/img?id=ID et ne met JAMAIS le logo ===== */
 (function(){
-  var lastTry = 0;
   function getId(){
     var q = new URLSearchParams(location.search);
     return (q.get('a') || q.get('id') || '').trim();
   }
+
   function corrigerPhoto(){
     var id = getId();
     if(!id) return;
 
-    var noeuds = document.querySelectorAll('div, section, article');
+    // 1. Trouver la fiche produit (contenant "Vendu par")
+    var tous = document.querySelectorAll('div, section, article');
     var modal = null;
-    for(var i=0; i<noeuds.length; i++){
-      var el = noeuds[i];
+    for(var i=0;i<tous.length;i++){
+      var el = tous[i];
       var txt = el.textContent || '';
-      if(txt.indexOf('Vendu par') > -1 && txt.length < 1200){
-        var p = el;
-        while(p.parentElement && p.parentElement !== document.body && p.parentElement.textContent.indexOf('Vendu par') > -1 && p.parentElement.textContent.length < 1500){
-          p = p.parentElement;
+      if(txt.indexOf('Vendu par') > -1 && txt.length < 1400){
+        modal = el;
+        // remonter jusqu'au conteneur qui a les boutons "Ajouter au panier"
+        while(modal.parentElement && modal.parentElement !== document.body &&
+              modal.textContent.length < 1400 && modal.parentElement.textContent.indexOf('Ajouter au panier') > -1){
+          modal = modal.parentElement;
         }
-        modal = p;
         break;
       }
     }
     if(!modal) return;
 
+    // 2. Trouver la grande image (pas le petit X ni le logo du header)
     var imgs = modal.querySelectorAll('img');
     var cible = null;
-    for(var j=0; j<imgs.length; j++){
+    for(var j=0;j<imgs.length;j++){
       var im = imgs[j];
       var r = im.getBoundingClientRect();
-      if(r.width >= 45 || r.height >= 45){ cible = im; break; }
+      if(r.width >= 60 || r.height >= 60){
+        cible = im;
+        break;
+      }
     }
     if(!cible){
+      // Créer une image si le cadre est vide
       var divs = modal.querySelectorAll('div');
-      for(var k=0; k<divs.length; k++){
+      for(var k=0;k<divs.length;k++){
         var d = divs[k];
         var rd = d.getBoundingClientRect();
         if(rd.width > 150 && rd.height > 120 && d.querySelectorAll('button').length === 0){
-          var ni = document.createElement('img');
+          cible = document.createElement('img');
           d.innerHTML = '';
-          d.appendChild(ni);
-          cible = ni;
+          d.appendChild(cible);
           break;
         }
       }
     }
     if(!cible) return;
 
-    cible.setAttribute('data-ig-keep', '1');
-    cible.setAttribute('data-pid', id);
+    // 3. Protéger contre dieu-images.js
+    cible.setAttribute('data-ig-keep','1');
+    cible.setAttribute('data-ok','1');
     cible.removeAttribute('data-ig-dead');
     cible.removeAttribute('data-ig-try');
-    cible.setAttribute('data-ok', '1');
     cible.style.setProperty('width','100%','important');
     cible.style.setProperty('height','240px','important');
     cible.style.setProperty('max-height','260px','important');
@@ -63,25 +69,30 @@
     cible.style.setProperty('visibility','visible','important');
     cible.style.setProperty('display','block','important');
 
-    var bonneUrl = location.origin + '/api/img?id=' + encodeURIComponent(id) + '&v=' + Date.now();
-    var src = cible.getAttribute('src') || '';
-    var casse = (cible.complete && cible.naturalWidth === 0);
+    // 4. Choisir la bonne source (jamais le logo !)
+    var bonneUrl = '';
+    try{
+      if(window.__baImg && window.__baImg[id]) bonneUrl = window.__baImg[id];
+    }catch(e){}
+    if(!bonneUrl){
+      bonneUrl = location.origin + '/api/img?id=' + encodeURIComponent(id);
+    }
 
-    if(src.indexOf('/api/img?id=' + encodeURIComponent(id)) < 0 || casse){
-      if(Date.now() - lastTry > 1500){
-        lastTry = Date.now();
-        cible.onerror = function(){
-          this.onerror = null;
-          try{
-            var a = window.__baData && window.__baData[id] && window.__baData[id].a;
-            if(a && a.img && /^(https?:|data:image)/.test(a.img) && this.src !== a.img){ this.src = a.img; return; }
-          }catch(e){}
-          this.src = location.origin + '/icon-512.png';
-        };
-        cible.src = bonneUrl;
-      }
+    var src = cible.getAttribute('src') || '';
+    var estLogo = (src.indexOf('icon-') > -1 || src.indexOf('og-bouba') > -1 || src.indexOf('logo') > -1);
+    var estBonne = (src.indexOf(encodeURIComponent(id)) > -1 || src === bonneUrl);
+
+    if(estLogo || !estBonne){
+      cible.onerror = function(){
+        // Si erreur, réessayer avec /api/img?id=ID (jamais le logo)
+        this.onerror = null;
+        var alt = location.origin + '/api/img?id=' + encodeURIComponent(id) + '&t=' + Date.now();
+        if(this.src !== alt) this.src = alt;
+      };
+      cible.src = bonneUrl;
     }
   }
+
   setInterval(corrigerPhoto, 250);
   window.addEventListener('load', function(){ setTimeout(corrigerPhoto, 200); });
 })();
