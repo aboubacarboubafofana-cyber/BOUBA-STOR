@@ -109,16 +109,17 @@ async function findByName(name) {
   return null;
 }
 
-async function getPhoto(id) {
-  id = cleanId(id); if (!id) return null;
-  try { const o = await fsDoc('photos/' + id, ['img']); if (o && o.img) return o.img; } catch (e) {}
-  try { const o = await fsDoc('articles/' + id, ['img']); if (o && o.img) return o.img; } catch (e) {}
-  // produits de l'accueil : la photo est rangée à part, dans productimgs/ID
-  const v = await rtdb('productimgs/' + id, 8000);
-  if (typeof v === 'string' && v) return v;
-  const w = await rtdb('products/' + id + '/img', 8000);
-  return typeof w === 'string' ? w : null;
-}
+ async function getPhoto(id) {
+  for (const cand of idVariants(id)) {
+    try { const o = await fsDoc('photos/' + cand, ['img']); if (o && o.img) return o.img; } catch (e) {}
+    try { const o = await fsDoc('articles/' + cand, ['img']); if (o && o.img) return o.img; } catch (e) {}
+    const v = await rtdb('productimgs/' + cand, 8000);
+    if (typeof v === 'string' && v) return v;
+    const w = await rtdb('products/' + cand + '/img', 8000);
+    if (typeof w === 'string' && w) return w;
+  }
+  return null;
+ }
 // Articles d'une boutique (sans photo)
 async function listByShop(sid, n) {
   sid = cleanId(sid); if (!sid) return [];
