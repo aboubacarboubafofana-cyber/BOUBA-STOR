@@ -90,13 +90,14 @@ function norm(id, o, source) {
 }
 
 async function getArticle(id) {
-  id = cleanId(id); if (!id) return null;
-  try { const a = norm(id, await fsDoc('articles/' + id, LIGHT), 'articles'); if (a) return a; } catch (e) {}
-  const g = f => rtdb('products/' + id + '/' + f);
-  const [name, price, cat, date, phone, desc] = await Promise.all(['name', 'price', 'cat', 'date', 'phone', 'desc'].map(g));
-  return norm(id, { name, price, cat, date, phone, desc }, 'products');
+  for (const cand of idVariants(id)) {
+    try { const a = norm(cand, await fsDoc('articles/' + cand, LIGHT), 'articles'); if (a) return a; } catch (e) {}
+    const g = f => rtdb('products/' + cand + '/' + f);
+    const [name, price, cat, date, phone, desc] = await Promise.all(['name', 'price', 'cat', 'date', 'phone', 'desc'].map(g));
+    if (name) return norm(cand, { name, price, cat, date, phone, desc }, 'products');
+  }
+  return null;
 }
-
 // Recherche par nom (secours quand le lien n'a pas d'identifiant)
 async function findByName(name) {
   name = String(name || '').trim().slice(0, 120); if (!name) return null;
