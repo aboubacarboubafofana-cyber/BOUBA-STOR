@@ -103,30 +103,12 @@ else if(Notification.permission==='default')
     }
   }, 1000);
 })();
-/* ===== DÉMARRAGE DU ROBOT MES COMMANDES ===== */
-(function(){
-  if(document.getElementById('robotCmdScript')) return;
-  var s = document.createElement('script');
-  s.id = 'robotCmdScript';
-  s.src = 'robot-commandes.js?v=2';
-  s.defer = true;
-  document.body.appendChild(s);
-})();
 /* ===== DÉMARRAGE DU ROBOT PHOTO ARTICLE ===== */
 (function(){
   if(document.getElementById('robotPhotoScript')) return;
   var s = document.createElement('script');
   s.id = 'robotPhotoScript';
-  s.src = 'robot-photo.js?v=6';
-  s.defer = true;
-  document.body.appendChild(s);
-})();
-/* ===== DÉMARRAGE DU ROBOT PHOTO ARTICLE ===== */
-(function(){
-  if(document.getElementById('robotPhotoScript')) return;
-  var s = document.createElement('script');
-  s.id = 'robotPhotoScript';
-  s.src = 'robot-photo.js?v=7';
+  s.src = 'robot-photo.js?v=9';
   s.defer = true;
   document.body.appendChild(s);
 })();
@@ -136,7 +118,7 @@ else if(Notification.permission==='default')
   if(document.getElementById('robotClientsScript')) return;
   var s = document.createElement('script');
   s.id = 'robotClientsScript';
-  s.src = 'robot-clients.js?v=2';
+  s.src = 'robot-clients.js?v=4';
   s.defer = true;
   document.body.appendChild(s);
 })();
