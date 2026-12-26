@@ -114,3 +114,12 @@ else if(Notification.permission==='default')
   s.defer = true;
   document.body.appendChild(s);
 })();
+/* ===== DÉMARRAGE FUSION ACCUEIL (nouveaux articles + photos) ===== */
+(function(){
+  if(document.getElementById('accueilFusionScript')) return;
+  var s = document.createElement('script');
+  s.id = 'accueilFusionScript';
+  s.src = 'accueil-fusion.js?v=2';
+  s.defer = true;
+  document.body.appendChild(s);
+})();
