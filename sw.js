@@ -1,8 +1,9 @@
 /* BOUBA STORE – « enveloppe » ultra rapide (App Shell) : l'appli s'ouvre instantanément depuis la mémoire du téléphone,
    puis se met à jour en arrière-plan. Un bandeau « Nouvelle version prête » propose d'actualiser. */
-const C='bouba-shell-v13',RT='bouba-ext-v1';
+const C='bouba-shell-v14',RT='bouba-ext-v1';
 const SHELL=['index.html','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','bouton.html','amis.html','amis-chat.html','call.html','compte.html','firebase-config.js','bouba-data.js','alertes.js','amis5.js','bouba-chat.js','maj.js','articles-accueil.js',
- 'promos.js','features.js','aide.js','fun.js','suite.js','bonus.js','more.js','pro.js','vibes.js','accueil.js','menu.js','monde.js','browser.js','star.js','onboarding.js','stats.js','commandes.js','vitesse.js','republier.js','partage.js'];
+ 'promos.js','features.js','aide.js','fun.js','suite.js','bonus.js','more.js','pro.js','vibes.js','accueil.js','menu.js','monde.js','browser.js','star.js','onboarding.js','stats.js','commandes.js','vitesse.js','republier.js','partage.js',
+ 'images.js','radar_total.js','lien-robot.js','dieu-images.js','hydre9.js','phone-mode.js','vitesse-turbo.js','catalogue-articles.js','avis-dynamique.js','profil-avance.js','retours.js','deeplink.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))))});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const k of await caches.keys())if(k!==C&&k!==RT&&!/^bouba-img/.test(k))await caches.delete(k); /* on garde les photos en mémoire */
@@ -18,13 +19,14 @@ function changed(a,b){
 self.addEventListener('fetch',e=>{
  const r=e.request;if(r.method!=='GET')return;
  const u=new URL(r.url);
-   if (r.destination === 'image') {
-  e.respondWith(caches.match(r).then(cached => cached || fetch(r).then(res => {
-    if (res.ok) caches.open('bouba-img').then(c => c.put(r, res.clone()));
-    return res;
-  }).catch(() => new Response('', {status: 404}))));
+ if(r.destination==='image'){
+  e.respondWith(caches.match(r).then(cached=>cached||fetch(r).then(res=>{
+   /* une image de remplacement (redirection vers le logo) n'est pas gardée */
+   if(res.ok&&!res.redirected){const copy=res.clone();caches.open('bouba-img').then(c=>c.put(r,copy))}
+   return res;
+  }).catch(()=>new Response('',{status:404}))));
   return;
-   }
+ }
  if(u.origin===self.location.origin){
   if(u.pathname.startsWith('/api/'))return;
   e.respondWith(shell(e,r));
