@@ -21,13 +21,16 @@ function apply(id,d){
  try{[].forEach.call(document.querySelectorAll('img[data-pid="'+id+'"]'),function(i){i.src=d})}catch(e){}
 }
 
+/* adresse de la photo servie par le serveur (lui seul peut lire productimgs) */
+function viaServeur(id,iv){return location.origin+'/api/img?id='+encodeURIComponent(id)+(iv?'&v='+iv:'')}
+
 function pump(){
  while(busy<4&&q.length){
   var j=q.shift();busy++;
   (function(id,iv){
    fb.D.get(fb.D.ref(fb.db,'productimgs/'+id)).then(function(s){
-    var d=s.val();if(ok(d)){putC(id,{iv:iv,d:d});apply(id,d)}
-   }).catch(function(){seen[id]=0}).then(function(){busy--;pump()});
+    var d=s.val();if(ok(d)){putC(id,{iv:iv,d:d});apply(id,d)}else apply(id,viaServeur(id,iv));
+   }).catch(function(){apply(id,viaServeur(id,iv))}).then(function(){busy--;pump()});
   })(j[0],j[1]);
  }
 }
@@ -38,7 +41,7 @@ function load(id){
  var iv=p.iv||0;
  return getC(id).then(function(c){
   if(c&&ok(c.d)&&(c.iv||0)===iv){apply(id,c.d);return}
-  if(typeof fb==='undefined'||!fb||!fb.D){seen[id]=0;return}
+  if(typeof fb==='undefined'||!fb||!fb.D){seen[id]=0;apply(id,viaServeur(id,iv));return}
   q.push([id,iv]);pump();
  });
 }
@@ -46,7 +49,7 @@ function load(id){
 var idle=0;
 function ensure(){
  var P=S.products||{},ids=[];
- Object.keys(P).forEach(function(id){var p=P[id];if(p&&ok(p.img)){var k=id+':'+(p.iv||0)+':'+p.img.length;if(!seen[k]){seen[k]=1;putC(id,{iv:p.iv||0,d:p.img})}}});
+ Object.keys(P).forEach(function(id){var p=P[id];if(p&&ok(p.img)&&p.img.indexOf('data:image')===0){var k=id+':'+(p.iv||0)+':'+p.img.length;if(!seen[k]){seen[k]=1;putC(id,{iv:p.iv||0,d:p.img})}}});
  [].forEach.call(document.querySelectorAll('#grid img[data-pid], #boutiques-articles img[data-pid]'),function(i){ids.push(i.getAttribute('data-pid'))});
  ids.forEach(function(id){var p=P[id];if(p&&!ok(p.img))load(id)});
  if(!idle&&!window.LITE){idle=1;var f=function(){Object.keys(S.products||{}).slice(0,80).forEach(function(id){var p=S.products[id];if(p&&!ok(p.img))load(id)});idle=0};(window.requestIdleCallback||function(c){setTimeout(c,3000)})(f,{timeout:6000})}
