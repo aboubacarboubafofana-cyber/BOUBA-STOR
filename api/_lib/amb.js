@@ -80,7 +80,7 @@ module.exports = async (req, res) => {
     if (!CODE.test(code)) return res.status(400).json({ ok: false, erreur: 'code invalide' });
     const [a, toutes] = await Promise.all([lire('ambassadors/' + encodeURIComponent(code)), lire('orders')]);
     const orders = Object.entries(toutes || {})
-      .filter(([, o]) => o && String(o.codeAmbassadeur || o.ref || '').toUpperCase() === code)
+      .filter(([, o]) => o && String(o.codeAmbassadeur || o.ref || '').toUpperCase().replace(/[^A-Z0-9À-Ÿ_-]/g, '') === code)
       .map(([id, o]) => ({ id: o.id || id, ref: code, status: o.status || 'en attente', total: Number(o.total) || 0, ambPaye: o.ambPaye === true }));
     const amb = a ? { code, nom: String(a.nom || a.name || ''), taux: Number(a.taux || a.pct) || 10, statut: String(a.statut || a.status || 'En attente') } : null;
     res.status(200).json({ ok: true, amb, orders });
