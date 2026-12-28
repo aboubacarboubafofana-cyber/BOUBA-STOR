@@ -53,7 +53,8 @@ if('Notification' in window){
 /* ===== CAPTURER LE CODE AMBASSADEUR (?ref=CODE) ===== */
 try{
  const params=new URLSearchParams(location.search),ref=params.get('ref')||params.get('amb');
- if(ref)localStorage.setItem('bouba_ref',ref.trim().toUpperCase());
+ const net=String(ref||'').toUpperCase().replace(/[^A-Z0-9À-Ÿ_-]/g,'');
+ if(net)localStorage.setItem('bouba_ref',net);
 }catch(e){}
 
 /* ===== COMMANDES POUR AMBASSADEURS : copiées au toucher et en quittant la page ===== */
