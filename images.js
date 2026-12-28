@@ -103,7 +103,7 @@ if(_sp)window.saveProd=function(){
  _sp();
  setTimeout(function(){
   var ids=eid?[eid]:Object.keys(S.products||{}).filter(function(k){return before.indexOf(k)<0});
-  ids.forEach(function(id){split(id)});
+  /* la photo RESTE dans le produit : plus de déplacement automatique (des photos ont disparu) */
  },700);
 };
 var _dp=window.delProd;
