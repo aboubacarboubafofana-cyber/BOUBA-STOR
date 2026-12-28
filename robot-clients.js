@@ -3,7 +3,8 @@
   window.satPlatform = window.satPlatform || function(){};
   window.satFleet = window.satFleet || function(){};
 
-  var lastSync = '';
+  var envoyes = {};
+  var dernier = 0;
   var FB_KEY = 'AIzaSyAnLLXpUC35OleB0hCLUXnLU0lMiesY7j4';
   var PID = 'project-f4477c80-7c55-4db7-b2e';
   var RTDB = 'https://project-f4477c80-7c55-4db7-b2e-default-rtdb.europe-west1.firebasedatabase.app';
@@ -103,8 +104,7 @@
       var key = keys[i];
       var data = aSynchroniser[key];
       var sig = key + '|' + (data.name||'') + '|' + (data.city||'');
-      if(sig === lastSync) continue;
-      lastSync = sig;
+      if(envoyes[key] === sig) continue;
 
       var ok = false;
       try{
@@ -114,11 +114,14 @@
         }
       }catch(e){}
       if(!ok){
-        try{ await ecrireRTDB(key, data); }catch(e){}
+        try{ ok = await ecrireRTDB(key, data); }catch(e){}
       }
+      if(ok) envoyes[key] = sig;
     }
   }
 
-  setInterval(syncMoi, 2500);
-  window.addEventListener('online', function(){ lastSync=''; setTimeout(syncMoi, 1000); });
+  function lancer(){ if(Date.now() - dernier < 30000) return; dernier = Date.now(); syncMoi(); }
+  setTimeout(lancer, 3000);
+  document.addEventListener('click', function(){ setTimeout(lancer, 3000); });
+  window.addEventListener('online', function(){ dernier = 0; setTimeout(lancer, 1000); });
 })();
