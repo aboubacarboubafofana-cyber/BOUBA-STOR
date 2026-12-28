@@ -263,7 +263,7 @@
 
       html += `
         <div class="mo-card">
-          <img src="${esc(imgSrc)}" data-pid="${esc(firstItem.id || '')}" class="mo-img">
+          <img src="${esc(imgSrc)}" data-pid="${esc(firstItem.id || '')}" class="mo-img" onerror="this.onerror=null;this.src='icon-192.png'">
           <div class="mo-info">
             <div>
               <div class="mo-name">${esc(itemName)}</div>
