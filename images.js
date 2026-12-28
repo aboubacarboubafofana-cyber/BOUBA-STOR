@@ -69,20 +69,8 @@ function check(id,iv){
 
 /* --- Photo en ligne : l'adresse https vient de TON site (/api/img), mais SEULEMENT si le serveur relit la photo --- */
 function split(id){
- var p=(S.products||{})[id];if(!p||typeof p.img!=='string'||p.img.indexOf('data:image')!==0)return Promise.resolve(false);
- return recompress(p.img,560,0.62).then(function(t){
-  if(!t)return false;
-  var iv=Date.now(),url=location.origin+'/api/img?id='+encodeURIComponent(id)+'&v='+iv;
-  write('productimgs/'+id,t);          // 1) la photo est rangée à part (lue par /api/img, /api/og et /api/p)
-  return waitOut(15000).then(function(){return check(id,iv)}).then(function(good){
-   if(!good){write('productimgs/'+id,null);return false}   // 2) le serveur ne la relit pas : le produit GARDE sa photo d'origine
-   write('products/'+id+'/img',url);                       // 3) sinon le produit ne garde qu'une adresse https courte
-   write('products/'+id+'/iv',iv);
-   putC(id,{iv:iv,d:url});
-   setTimeout(function(){var q=(S.products||{})[id];if(q){q.img=url;q.iv=iv}apply(id,url)},60);
-   return true;
-  });
- });
+ /* DÉSACTIVÉ : la vérification relisait la photo restée dans le produit, puis effaçait cette seule copie */
+ return Promise.resolve(false);
 }
 
 window.IMG={
