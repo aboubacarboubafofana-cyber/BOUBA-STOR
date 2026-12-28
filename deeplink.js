@@ -4,6 +4,8 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var money = function (n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F'; };
   var box = null;
+  /* Vrai tant que le visiteur n'est pas inscrit (écran d'inscription affiché) */
+  var gated = function () { return document.body.classList.contains('gated'); };
 
   window.lienProduit = function (id) { return ORIGIN + '/api/p?id=' + encodeURIComponent(id); };
   window.lienProduitParNom = function (nom) {
@@ -21,11 +23,14 @@
   function show(a) {
     if (box) box.remove();
     var inCart = false, wa = '2250787619717';
-    try { inCart = typeof addCart === 'function' && typeof S !== 'undefined' && S.products && S.products[a.id]; } catch (e) {}
+    try { inCart = !gated() && typeof addCart === 'function' && typeof S !== 'undefined' && S.products && S.products[a.id]; } catch (e) {}
     try { if (typeof iaWa === 'function') wa = iaWa() || wa; } catch (e) {}
     var tel = String(a.phone || '').replace(/\D/g, ''); if (tel.length === 10) tel = '225' + tel; if (tel) wa = tel;
     box = document.createElement('div');
     box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);overflow:auto;padding:16px;font-family:Arial,sans-serif;color:#fff';
+    /* La fiche reste visible même devant l'écran d'inscription */
+    box.style.setProperty('visibility', 'visible', 'important');
+    box.style.setProperty('pointer-events', 'auto', 'important');
     box.innerHTML = '<div style="max-width:480px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="color:#ffd700">BOUBA STOR</b><button id="dlX" style="background:#222;border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px">✕</button></div>'
       + '<img src="/api/img?id=' + encodeURIComponent(a.id) + '" alt="" style="width:100%;border-radius:14px;border:1px solid #ffd700;background:#111;aspect-ratio:1/1;object-fit:contain">'
       + '<h2 style="margin:14px 0 4px;font-size:22px">' + esc(a.name) + '</h2><div style="color:#ffd700;font-size:26px;font-weight:800">' + money(a.price) + '</div>'
@@ -39,8 +44,15 @@
     box.querySelector('#dlX').onclick = close; box.querySelector('#dlShop').onclick = close;
     var c = box.querySelector('#dlCart'); if (c) c.onclick = function () { try { addCart(a.id); tell('🛒 Ajouté au panier'); } catch (e) {} };
     box.querySelector('#dlShare').onclick = function () {
+      var link = window.lienProduit(a.id);
+      /* Visiteur non inscrit : partage du téléphone (la fenêtre de l'appli serait masquée) */
+      if (gated()) {
+        if (navigator.share) navigator.share({ title: a.name, url: link }).catch(function () {});
+        else window.open('https://wa.me/?text=' + encodeURIComponent(a.name + ' ' + link), '_blank');
+        return;
+      }
       if (typeof shareRich !== 'function') return;
-      shareRich({ mode: 'card', id: a.id, link: window.lienProduit(a.id), card: { name: a.name, price: a.price, shop: a.shopName, cat: a.cat }, title: a.name, text: '💝 ' + a.name + ' — ' + money(a.price) + '\n' + (a.shopName || 'BOUBA STOR') + ' · Livraison 24h à Abidjan' });
+      shareRich({ mode: 'card', id: a.id, link: link, card: { name: a.name, price: a.price, shop: a.shopName, cat: a.cat }, title: a.name, text: '💝 ' + a.name + ' — ' + money(a.price) + '\n' + (a.shopName || 'BOUBA STOR') + ' · Livraison 24h à Abidjan' });
     };
   }
   window.openArticle = function (id) {
@@ -52,6 +64,7 @@
   /* --- Lien partagé (?a=ID) : fenêtre produit de l'appli si l'article est connu, sinon fiche complète du serveur --- */
   var id = new URLSearchParams(location.search).get('a');
   function tryPm(i, n) {
+    if (gated()) return window.openArticle(i);
     var known = false;
     try { known = !!(window.pmFind && window.pmFind(i)); } catch (e) {}
     if (known && typeof window.openPm === 'function') return window.openPm(i);
