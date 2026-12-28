@@ -1,10 +1,9 @@
 /* =============================================================
-   ESPACE CLIENT COMPLET & HISTORIQUE DES COMMANDES
+   ESPACE CLIENT COMPLET & HISTORIQUE DES COMMANDES (CORRIGÉ)
    ============================================================= */
 (function() {
   'use strict';
 
-  // 1. Création du design (Thème Noir & Or)
   var style = document.createElement('style');
   style.innerHTML = `
     #profilAvancePage { position:fixed; inset:0; background:#000; z-index:99999; display:none; flex-direction:column; overflow-y:auto; font-family: Arial, sans-serif; color: #fff; padding-bottom: 80px; }
@@ -51,7 +50,6 @@
   `;
   document.head.appendChild(style);
 
-  // 2. Structure de la page Profil
   var page = document.createElement('div');
   page.id = 'profilAvancePage';
   page.innerHTML = `
@@ -114,7 +112,6 @@
   `;
   document.body.appendChild(page);
 
-  // 3. Structure de la page Commandes
   var ordersPage = document.createElement('div');
   ordersPage.id = 'myOrdersPage';
   ordersPage.innerHTML = `
@@ -132,19 +129,14 @@
   `;
   document.body.appendChild(ordersPage);
 
-  // 4. Logique de la page Profil
   window.openProfilAvance = function() {
     if (typeof me !== 'undefined' && me) {
       document.getElementById('pa-name').innerText = 'Bienvenue, ' + (me.name || 'Client') + ' !';
       document.getElementById('pa-phone').innerText = me.phone || '';
-      
       var avatarBox = document.getElementById('pa-avatar-txt');
       var photoUrl = me.photo || me.img || me.avatar;
-      if (photoUrl) {
-        avatarBox.innerHTML = '<img src="' + photoUrl + '">';
-      } else {
-        avatarBox.innerText = (me.name || 'C').charAt(0).toUpperCase();
-      }
+      if (photoUrl) avatarBox.innerHTML = '<img src="' + photoUrl + '">';
+      else avatarBox.innerText = (me.name || 'C').charAt(0).toUpperCase();
     } else {
       document.getElementById('pa-name').innerText = 'Bienvenue !';
       document.getElementById('pa-phone').innerText = 'Connectez-vous pour voir vos infos';
@@ -152,11 +144,8 @@
     page.classList.add('show');
   };
 
-  window.closeProfilAvance = function() {
-    page.classList.remove('show');
-  };
+  window.closeProfilAvance = function() { page.classList.remove('show'); };
 
-  // 5. Logique de la page Commandes
   var currentOrderTab = 'cours';
 
   window.openMyOrders = function() {
@@ -168,9 +157,7 @@
     renderMyOrders();
   };
 
-  window.closeMyOrders = function() {
-    ordersPage.classList.remove('show');
-  };
+  window.closeMyOrders = function() { ordersPage.classList.remove('show'); };
 
   window.switchOrderTab = function(tab) {
     currentOrderTab = tab;
@@ -179,8 +166,31 @@
     renderMyOrders();
   };
 
-  var recues = null; /* commandes renvoyées par le serveur */
+  var recues = null;
   var esc = function(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function(c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+
+  /* Lit une image en cache dans IndexedDB (ba-img) où images.js range les photos productimgs */
+  function lireIdbImg(id) {
+    return new Promise(function(res) {
+      try {
+        var q = indexedDB.open('ba-img');
+        q.onsuccess = function() {
+          var db = q.result;
+          if (!db.objectStoreNames.contains('i')) return res('');
+          try {
+            var tx = db.transaction('i', 'readonly').objectStore('i').get(id);
+            tx.onsuccess = function() { res(tx.result || ''); };
+            tx.onerror = function() { res(''); };
+          } catch(e) { res(''); }
+        };
+        q.onerror = function() { res(''); };
+      } catch(e) { res(''); }
+    });
+  }
+
+  function imgValide(u) {
+    return typeof u === 'string' && (/^data:image\//i.test(u) || /^https?:\/\//i.test(u));
+  }
 
   function renderMyOrders() {
     var list = document.getElementById('ordersList');
@@ -190,16 +200,28 @@
     recues = null;
     try { recues = JSON.parse(localStorage.getItem(cle) || 'null'); } catch(e) {}
     afficherCommandes();
+
     fetch('/api/mes-commandes?key=' + encodeURIComponent(me.key || tel), { cache: 'no-store' })
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(j) {
         if (!j || !j.orders) return;
-        /* une réponse vide n'efface pas ce qui est déjà gardé (le serveur répond vide en cas de panne) */
         if (j.orders.length || !recues) {
           recues = j.orders;
-          try { localStorage.setItem(cle, JSON.stringify(recues.map(function(o) {
-            return { id: o.id, date: o.date, status: o.status, items: (o.items || []).map(function(i) { return { id: i.id, name: i.name }; }) };
-          }))); } catch(e) {}
+          try {
+            localStorage.setItem(cle, JSON.stringify(recues.map(function(o) {
+              return {
+                id: o.id,
+                date: o.date,
+                status: o.status,
+                items: (o.items || []).map(function(i) {
+                  /* On GARDE le champ img s'il est valide (data: ou https) */
+                  var img = imgValide(i.img) ? i.img : '';
+                  if (img && img.length > 180000) img = ''; // évite de saturer localStorage
+                  return { id: i.id, name: i.name, img: img };
+                })
+              };
+            })));
+          } catch(e) {}
         }
         afficherCommandes();
       })
@@ -210,11 +232,16 @@
     var list = document.getElementById('ordersList');
     var S = window.S || {};
     var myPhone = String(me.phone || '').replace(/\D/g, '').slice(-8);
+
     var locales = Object.values(S.orders || {}).filter(function(o) {
       return o && o.phone && String(o.phone).replace(/\D/g, '').slice(-8) === myPhone;
     });
+
     var parId = {};
-    (recues || []).concat(locales).forEach(function(o) { if (o && o.id) parId[o.id] = Object.assign({}, parId[o.id], o); });
+    (recues || []).concat(locales).forEach(function(o) {
+      if (o && o.id) parId[o.id] = Object.assign({}, parId[o.id], o);
+    });
+
     var userOrders = Object.values(parId).sort(function(a, b) { return (b.date || 0) - (a.date || 0); });
 
     if (userOrders.length === 0) {
@@ -235,35 +262,61 @@
       else if (st === 'confirmée') { statusText = 'CONFIRMÉE'; }
 
       var isCancelled = /annul|retour|rembours/.test(st);
-      
       if (currentOrderTab === 'cours' && isCancelled) return;
       if (currentOrderTab === 'annule' && !isCancelled) return;
 
       var firstItem = o.items && o.items[0] ? o.items[0] : {};
-      var imgSrc = '';
-      
-      if (firstItem.id && S.products && S.products[firstItem.id]) {
-        imgSrc = S.products[firstItem.id].img;
-      } else if (firstItem.id && window.__baData && window.__baData[firstItem.id]) {
-        imgSrc = window.__baData[firstItem.id].a.img;
-      }
-      if(!imgSrc && firstItem.id) imgSrc = '/api/img?id=' + encodeURIComponent(firstItem.id);
-      if(!imgSrc) imgSrc = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+      var itemId = String(firstItem.id || '');
 
-      /* photo jointe par le serveur : prioritaire sur une adresse qui peut donner le logo */
-      var jointe = '';
-      (recues || []).forEach(function(c) { (c.items || []).forEach(function(i) {
-        if (!jointe && i.id === firstItem.id && /^(data:image|https?:)/i.test(i.img || '') && i.img.indexOf('/api/img') < 0) jointe = i.img;
-      }); });
-      if (jointe) imgSrc = jointe;
+      /* 1) Cherche la meilleure image possible */
+      var imgSrc = '';
+
+      // a) photo directe déjà dans l'article de la commande (data: ou https non /api/img)
+      if (imgValide(firstItem.img) && firstItem.img.indexOf('/api/img') < 0) {
+        imgSrc = firstItem.img;
+      }
+
+      // b) photo jointe par la réponse du serveur (/api/mes-commandes)
+      if (!imgSrc) {
+        (recues || []).forEach(function(c) {
+          (c.items || []).forEach(function(i) {
+            if (!imgSrc && String(i.id) === itemId && imgValide(i.img) && i.img.indexOf('/api/img') < 0) {
+              imgSrc = i.img;
+            }
+          });
+        });
+      }
+
+      // c) photo dans S.products ou __baData
+      if (!imgSrc && itemId && S.products && S.products[itemId] && imgValide(S.products[itemId].img) && S.products[itemId].img.indexOf('/api/img') < 0) {
+        imgSrc = S.products[itemId].img;
+      }
+      if (!imgSrc && itemId && window.__baData && window.__baData[itemId] && window.__baData[itemId].a && imgValide(window.__baData[itemId].a.img) && window.__baData[itemId].a.img.indexOf('/api/img') < 0) {
+        imgSrc = window.__baData[itemId].a.img;
+      }
+
+      // d) photo gardée en mémoire par images.js
+      if (!imgSrc && itemId && window.__baImg && imgValide(window.__baImg[itemId])) {
+        imgSrc = window.__baImg[itemId];
+      }
+
+      // e) sinon /api/img?id=...
+      if (!imgSrc && itemId) {
+        imgSrc = '/api/img?id=' + encodeURIComponent(itemId) + '&t=' + Date.now();
+      }
+
+      if (!imgSrc) {
+        imgSrc = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+      }
 
       var itemName = firstItem.name || 'Article';
       var d = new Date(o.date);
       var dateStr = d.toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit' });
 
       html += `
-        <div class="mo-card">
-          <img src="${esc(imgSrc)}" class="mo-img">
+        <div class="mo-card" data-img-item="${esc(itemId)}">
+          <img src="${esc(imgSrc)}" class="mo-img" data-fallback-tried="0"
+               onerror="window.__fixOrderImg && window.__fixOrderImg(this)">
           <div class="mo-info">
             <div>
               <div class="mo-name">${esc(itemName)}</div>
@@ -276,11 +329,52 @@
       `;
     });
 
-    if (html === '') {
-      list.innerHTML = '<div class="mo-empty">Aucune commande dans cette catégorie.</div>';
-    } else {
-      list.innerHTML = html;
-    }
+    list.innerHTML = html || '<div class="mo-empty">Aucune commande dans cette catégorie.</div>';
+
+    /* Pour chaque image /api/img ou en erreur : tente IndexedDB (ba-img) puis /api/img puis logo */
+    list.querySelectorAll('img.mo-img').forEach(function(im) {
+      var card = im.closest('.mo-card');
+      var id = card ? card.getAttribute('data-img-item') : '';
+      if (!id) return;
+      var src = im.getAttribute('src') || '';
+      if (src.indexOf('/api/img') > -1 || im.getAttribute('data-fallback-tried') === '1') {
+        lireIdbImg(id).then(function(data) {
+          if (imgValide(data)) {
+            im.setAttribute('data-ok', '1');
+            im.style.opacity = '1';
+            im.src = data;
+          } else if (src.indexOf('/api/img') < 0) {
+            im.src = '/api/img?id=' + encodeURIComponent(id) + '&t=' + Date.now();
+          }
+        });
+      }
+    });
   }
+
+  window.__fixOrderImg = function(im) {
+    if (!im) return;
+    var card = im.closest('.mo-card');
+    var id = card ? card.getAttribute('data-img-item') : '';
+    var tried = im.getAttribute('data-fallback-tried') || '0';
+
+    if (id && tried === '0') {
+      im.setAttribute('data-fallback-tried', '1');
+      im.onerror = function() {
+        this.onerror = null;
+        this.src = '/icon-192.png';
+      };
+      /* 1) essaie IndexedDB ba-img */
+      lireIdbImg(id).then(function(data) {
+        if (imgValide(data)) {
+          im.src = data;
+        } else {
+          im.src = '/api/img?id=' + encodeURIComponent(id) + '&t=' + Date.now();
+        }
+      });
+      return;
+    }
+    im.onerror = null;
+    im.src = '/icon-192.png';
+  };
 
 })();
